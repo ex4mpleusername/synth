@@ -7,25 +7,71 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Synth Drive">
   <meta name="application-name" content="Synth Drive">
-  <meta name="theme-color" content="#240B18">
+  <meta name="theme-color" content="#1B0D18">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
   <link rel="manifest" href="manifest.json">
   <title>Synth Drive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     :root {
-      --panel-bg: #240B18;
+      --panel-bg: rgba(24, 12, 22, 0.88);
+      --panel-surface: rgba(38, 18, 34, 0.92);
       --panel-border: #FF7B29;
-      --accent-primary: #FF3B30;
-      --accent-secondary: #FFD166;
-      --text-main: #FFF3E0;
+      --panel-border-soft: rgba(255, 123, 41, 0.36);
+      --accent-primary: #FF6A2B;
+      --accent-secondary: #FFB36B;
+      --accent-glow: rgba(255, 123, 41, 0.24);
+      --text-main: #FFF6EC;
+      --text-muted: #D8BFA9;
+      --shadow-deep: rgba(9, 4, 10, 0.65);
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-pixel: 'Press Start 2P', monospace;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    body[data-theme="sunset"] {
+      --panel-bg: rgba(26, 11, 20, 0.88);
+      --panel-surface: rgba(44, 18, 32, 0.92);
+      --panel-border: #FF7B29;
+      --panel-border-soft: rgba(255, 123, 41, 0.38);
+      --accent-primary: #FF6B2B;
+      --accent-secondary: #FFB469;
+      --accent-glow: rgba(255, 123, 41, 0.24);
+      --text-main: #FFF6EC;
+      --text-muted: #DEC0A7;
+      --shadow-deep: rgba(11, 4, 9, 0.68);
+    }
+
+    body[data-theme="snow_night"] {
+      --panel-bg: rgba(15, 18, 34, 0.88);
+      --panel-surface: rgba(27, 30, 56, 0.92);
+      --panel-border: #9B72F2;
+      --panel-border-soft: rgba(155, 114, 242, 0.36);
+      --accent-primary: #865CE6;
+      --accent-secondary: #C6B0FF;
+      --accent-glow: rgba(155, 114, 242, 0.24);
+      --text-main: #F3EEFF;
+      --text-muted: #B6ADD4;
+      --shadow-deep: rgba(6, 8, 18, 0.72);
+    }
+
+    body[data-theme="snow_day"] {
+      --panel-bg: rgba(18, 36, 56, 0.86);
+      --panel-surface: rgba(28, 54, 82, 0.90);
+      --panel-border: #76BEFA;
+      --panel-border-soft: rgba(118, 190, 250, 0.38);
+      --accent-primary: #5BA8EE;
+      --accent-secondary: #BDE0FF;
+      --accent-glow: rgba(118, 190, 250, 0.26);
+      --text-main: #F4FAFF;
+      --text-muted: #B7D4EB;
+      --shadow-deep: rgba(8, 20, 34, 0.56);
     }
 
     * {
@@ -37,7 +83,7 @@
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-      font-family: 'Press Start 2P', monospace;
+      font-family: var(--font-ui);
     }
 
     html, body {
@@ -47,7 +93,7 @@
       overflow: hidden;
       overscroll-behavior: none;
       -webkit-overflow-scrolling: auto;
-      background-color: #1A0812;
+      background-color: #140912;
       color: var(--text-main);
       position: fixed;
       inset: 0;
@@ -62,31 +108,35 @@
       image-rendering: crisp-edges;
     }
 
-    .pixel-box {
+    .ui-panel {
       background: var(--panel-bg);
-      border: 3px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
       box-shadow:
-        0 0 0 3px #12040B,
-        4px 4px 0 3px rgba(0, 0, 0, 0.65);
+        0 8px 24px var(--shadow-deep),
+        0 0 0 1px var(--panel-border-soft) inset;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.16s ease;
     }
 
     .hud-top {
       position: fixed;
-      top: calc(12px + var(--safe-top));
-      left: calc(12px + var(--safe-left));
-      right: calc(12px + var(--safe-right));
+      top: calc(14px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       pointer-events: none;
       z-index: 10;
-      gap: 10px;
+      gap: 12px;
     }
 
     .hud-panel {
-      padding: 10px 14px;
+      padding: 10px 16px;
       display: flex;
-      gap: 18px;
+      gap: 20px;
       align-items: center;
       pointer-events: auto;
       flex-wrap: wrap;
@@ -95,25 +145,30 @@
     .stat-box {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 3px;
+      min-width: 64px;
     }
 
     .stat-label {
-      font-size: 8px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent-secondary);
+      transition: color 0.25s ease;
     }
 
     .stat-value {
-      font-size: 13px;
+      font-family: var(--font-pixel);
+      font-size: 12px;
       color: var(--text-main);
-      text-shadow: 2px 2px 0 #12040B;
-      transition: color 0.12s steps(2);
+      text-shadow: 0 2px 6px var(--shadow-deep);
+      transition: color 0.2s ease, transform 0.15s ease;
     }
 
     .stat-value.hyper {
-      color: #FF5E3A;
-      text-shadow: 2px 2px 0 #12040B, 0 0 8px rgba(255, 123, 41, 0.8);
+      color: var(--accent-secondary);
+      text-shadow: 0 0 12px var(--accent-glow);
     }
 
     .hud-controls {
@@ -122,7 +177,7 @@
       pointer-events: auto;
     }
 
-    .btn-gear {
+    .btn-icon {
       width: 46px;
       height: 46px;
       padding: 0;
@@ -131,74 +186,102 @@
       justify-content: center;
       cursor: pointer;
       color: var(--accent-secondary);
-      transition: transform 0.1s steps(2);
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .btn-gear:hover {
-      background: #3B1226;
+    .btn-icon:hover {
+      background: var(--panel-surface);
       border-color: var(--accent-secondary);
-      color: #FFFFFF;
+      color: var(--text-main);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px var(--shadow-deep), 0 0 14px var(--accent-glow);
     }
 
-    .btn-gear:active {
-      transform: translate(2px, 2px);
+    .btn-icon:active {
+      transform: translateY(1px) scale(0.97);
     }
 
-    .gear-svg {
-      width: 24px;
-      height: 24px;
-      shape-rendering: crispEdges;
+    .icon-svg {
+      width: 21px;
+      height: 21px;
     }
 
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(14, 4, 10, 0.84);
+      background: rgba(9, 10, 18, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 100;
-      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      padding: calc(18px + var(--safe-top)) calc(18px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(18px + var(--safe-left));
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      opacity: 1;
+      transition: opacity 0.22s ease;
     }
 
     .modal-overlay.hidden {
       display: none;
+      opacity: 0;
     }
 
     .modal-card {
-      padding: 22px 20px;
+      padding: 24px 22px;
       max-width: 520px;
       width: 100%;
       text-align: center;
       position: relative;
       max-height: 90dvh;
       overflow-y: auto;
+      border-radius: 18px;
+      animation: modalPopIn 0.22s cubic-bezier(0.2, 0.85, 0.3, 1);
+    }
+
+    .modal-card.map-card-modal {
+      max-width: 720px;
+    }
+
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     .modal-title {
-      font-size: 18px;
+      font-family: var(--font-pixel);
+      font-size: 16px;
       color: var(--accent-secondary);
-      text-shadow: 3px 3px 0 #8F1D14;
-      margin-bottom: 10px;
-      line-height: 1.4;
+      text-shadow: 0 2px 10px var(--accent-glow);
+      margin-bottom: 8px;
+      line-height: 1.45;
+      transition: color 0.25s ease;
     }
 
     .modal-subtitle {
-      font-size: 9px;
-      color: var(--text-main);
-      opacity: 0.92;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
       margin-bottom: 18px;
-      line-height: 1.7;
+      line-height: 1.6;
     }
 
     .section-label {
-      font-size: 9px;
-      color: #FFAD69;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-secondary);
       margin-bottom: 10px;
       text-align: left;
       text-transform: uppercase;
+      transition: color 0.25s ease;
     }
 
     .choice-grid {
@@ -208,41 +291,128 @@
       margin-bottom: 18px;
     }
 
-    .pixel-btn {
-      background: #361022;
-      border: 3px solid var(--panel-border);
-      box-shadow: 0 0 0 2px #12040B, 3px 3px 0 2px #12040B;
-      padding: 12px 10px;
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .map-select-card {
+      background: var(--panel-surface);
+      border: 1.5px solid var(--panel-border-soft);
+      border-radius: 14px;
+      box-shadow: 0 6px 18px var(--shadow-deep);
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: left;
+      gap: 8px;
+      color: var(--text-main);
+      transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .map-select-card:hover {
+      border-color: var(--panel-border);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px var(--shadow-deep), 0 0 14px var(--accent-glow);
+    }
+
+    .map-select-card:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .map-select-card.selected {
+      border-color: var(--accent-secondary);
+      background: linear-gradient(180deg, var(--panel-surface) 0%, rgba(255, 255, 255, 0.05) 100%);
+      box-shadow: 0 10px 24px var(--shadow-deep), 0 0 0 1.5px var(--accent-secondary) inset, 0 0 18px var(--accent-glow);
+    }
+
+    .map-thumb {
+      width: 100%;
+      height: 82px;
+      display: block;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      image-rendering: pixelated;
+      background: #101622;
+    }
+
+    .map-card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-secondary);
+      line-height: 1.35;
+    }
+
+    .map-card-desc {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .map-card-badge {
+      align-self: flex-start;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--panel-border-soft);
+      color: var(--accent-secondary);
+    }
+
+    .map-select-card.selected .map-card-badge {
+      background: var(--accent-primary);
+      border-color: var(--accent-secondary);
+      color: #FFFFFF;
+    }
+
+    .choice-btn {
+      background: var(--panel-surface);
+      border: 1.5px solid var(--panel-border-soft);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px var(--shadow-deep);
+      padding: 14px 12px;
       color: var(--text-main);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      font-size: 10px;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .pixel-btn:hover, .pixel-btn.selected {
-      background: #591933;
+    .choice-btn:hover, .choice-btn.selected {
+      background: rgba(255, 255, 255, 0.06);
       border-color: var(--accent-secondary);
       color: var(--accent-secondary);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px var(--shadow-deep), 0 0 12px var(--accent-glow);
     }
 
-    .pixel-btn:active {
-      transform: translate(2px, 2px);
+    .choice-btn:active {
+      transform: translateY(1px) scale(0.98);
     }
 
     .platform-desc {
-      font-size: 8px;
-      color: #FFAD69;
-      line-height: 1.5;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.45;
     }
 
     .settings-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin-bottom: 16px;
       text-align: left;
     }
 
@@ -250,50 +420,107 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
-      background: #1A0711;
-      border: 2px solid #6E2438;
-      font-size: 9px;
-      gap: 10px;
+      padding: 11px 14px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--panel-border-soft);
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      gap: 12px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .setting-row:hover {
+      border-color: var(--panel-border);
     }
 
     .toggle-btn {
-      background: #361022;
-      border: 2px solid var(--panel-border);
+      background: var(--panel-surface);
+      border: 1.5px solid var(--panel-border-soft);
+      border-radius: 9px;
       color: var(--text-main);
-      padding: 8px 10px;
-      font-size: 9px;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       cursor: pointer;
-      min-width: 108px;
+      min-width: 122px;
       text-align: center;
+      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent-secondary);
+      transform: translateY(-1px);
+    }
+
+    .toggle-btn:active {
+      transform: translateY(1px) scale(0.98);
     }
 
     .toggle-btn.active {
-      background: #D94E1F;
+      background: var(--accent-primary);
       border-color: var(--accent-secondary);
-      color: #FFF;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px var(--accent-glow);
     }
 
-    .close-modal-btn {
+    .primary-action-btn {
       width: 100%;
-      padding: 14px;
+      padding: 14px 18px;
+      font-family: var(--font-pixel);
       font-size: 11px;
-      background: #D94E1F;
-      border: 3px solid var(--accent-secondary);
-      color: #FFF;
+      background: var(--accent-primary);
+      border: 1.5px solid var(--accent-secondary);
+      border-radius: 12px;
+      color: #FFFFFF;
       cursor: pointer;
-      box-shadow: 0 0 0 2px #12040B;
+      box-shadow: 0 8px 20px var(--shadow-deep), 0 0 16px var(--accent-glow);
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
 
-    .close-modal-btn:hover {
-      background: #FF6B35;
+    .primary-action-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px var(--shadow-deep), 0 0 20px var(--accent-glow);
+    }
+
+    .primary-action-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .controls-guide-box {
+      text-align: left;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--panel-border-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: var(--text-muted);
+    }
+
+    .controls-guide-box b {
+      color: var(--text-main);
+    }
+
+    .key-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--panel-border-soft);
+      color: var(--accent-secondary);
+      font-size: 10.5px;
+      font-weight: 700;
     }
 
     .touch-controls {
       position: fixed;
-      bottom: calc(16px + var(--safe-bottom));
-      left: calc(16px + var(--safe-left));
-      right: calc(16px + var(--safe-right));
+      bottom: calc(18px + var(--safe-bottom));
+      left: calc(18px + var(--safe-left));
+      right: calc(18px + var(--safe-right));
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
@@ -322,73 +549,66 @@
       width: 72px;
       height: 72px;
       background: var(--panel-bg);
-      border: 3px solid var(--panel-border);
-      box-shadow: 0 0 0 2px #12040B, 3px 3px 0 2px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 8px 20px var(--shadow-deep), 0 0 0 1px var(--panel-border-soft) inset;
       color: var(--text-main);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      font-size: 8px;
+      gap: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .touch-btn:active, .touch-btn.active {
-      transform: translate(2px, 2px);
-      background: #591933;
+      transform: translateY(2px) scale(0.96);
+      background: var(--panel-surface);
       border-color: var(--accent-secondary);
+      box-shadow: 0 4px 12px var(--shadow-deep), 0 0 14px var(--accent-glow);
     }
 
     .touch-arrow {
-      font-size: 18px;
+      font-size: 17px;
       color: var(--accent-secondary);
       line-height: 1;
-    }
-
-    .pc-hint {
-      position: fixed;
-      bottom: calc(12px + var(--safe-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 10px 14px;
-      font-size: 9px;
-      color: var(--text-main);
-      pointer-events: none;
-      z-index: 15;
-      white-space: nowrap;
-    }
-
-    .pc-hint.hidden {
-      display: none;
-    }
-
-    .key-badge {
-      display: inline-block;
-      padding: 3px 5px;
-      margin: 0 2px;
-      background: #4A152B;
-      border: 2px solid var(--panel-border);
-      color: var(--accent-secondary);
     }
 
     .toast-banner {
       position: fixed;
       top: calc(78px + var(--safe-top));
       left: 50%;
-      transform: translateX(-50%);
-      padding: 8px 14px;
-      font-size: 9px;
+      transform: translateX(-50%) translateY(-6px);
+      padding: 9px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       color: var(--accent-secondary);
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.15s steps(3);
+      transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.25s ease, color 0.25s ease;
       z-index: 12;
-      max-width: calc(100vw - 24px);
+      max-width: calc(100vw - 28px);
       text-align: center;
     }
 
     .toast-banner.show {
       opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .map-grid {
+        grid-template-columns: 1fr;
+      }
+      .map-thumb {
+        height: 70px;
+      }
     }
 
     @media (max-width: 520px) {
@@ -397,18 +617,21 @@
       }
       .hud-panel {
         gap: 12px;
-        padding: 8px 10px;
+        padding: 9px 12px;
+      }
+      .stat-box {
+        min-width: 54px;
       }
       .stat-value {
-        font-size: 11px;
+        font-size: 10.5px;
       }
     }
   </style>
 </head>
-<body>
+<body data-theme="sunset">
 
   <div class="hud-top">
-    <div class="hud-panel pixel-box">
+    <div class="hud-panel ui-panel">
       <div class="stat-box">
         <span class="stat-label">Скорость</span>
         <span class="stat-value" id="speedDisplay">0 км/ч</span>
@@ -421,18 +644,30 @@
         <span class="stat-label">Обгоны</span>
         <span class="stat-value" id="overtakeDisplay">0</span>
       </div>
+      <div class="stat-box" id="snowStatBox">
+        <span class="stat-label">Снег</span>
+        <span class="stat-value" id="snowDirtDisplay">ЧИСТО</span>
+      </div>
     </div>
 
     <div class="hud-controls">
-      <button class="btn-gear pixel-box" id="settingsOpenBtn" title="Настройки" aria-label="Настройки">
-        <svg class="gear-svg" viewBox="0 0 16 16" fill="currentColor">
-          <path d="M6 1h4v2h1v1h2V3h2v2h-1v1h1v4h-1v1h1v2h-2v-1h-2v1h-1v2H6v-2H5v-1H3v1H1v-2h1v-1H1V6h1V5H1V3h2v1h2V3h1V1zm1 5v4h2V6H7z"/>
+      <button class="btn-icon ui-panel" id="mapMenuOpenBtn" title="Выбор карты" aria-label="Выбор карты">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+      </button>
+      <button class="btn-icon ui-panel" id="settingsOpenBtn" title="Настройки" aria-label="Настройки">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
       </button>
     </div>
   </div>
 
-  <div class="toast-banner pixel-box" id="toastBanner">ОБГОН! +1</div>
+  <div class="toast-banner ui-panel" id="toastBanner">ОБГОН! +1</div>
 
   <canvas id="gameCanvas"></canvas>
 
@@ -447,8 +682,10 @@
         <span>ГАЗ</span>
       </button>
       <button class="touch-btn" id="btnHorn" aria-label="Сигнал">
-        <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" style="color: var(--accent-secondary); shape-rendering: crispEdges;">
-          <path d="M11 2h2v12h-2v-2H9v-2H6v3H4v-3H2V6h4V4h3V2h2zm3 3h1v6h-1V5z"/>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-secondary);">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
         </svg>
         <span>СИГНАЛ</span>
       </button>
@@ -465,15 +702,24 @@
     </div>
   </div>
 
+  <div class="modal-overlay hidden" id="mapModal">
+    <div class="modal-card ui-panel map-card-modal">
+      <div class="modal-title">ВЫБОР КАРТЫ</div>
+      <div class="modal-subtitle">Выберите трассу для заезда на Lexus LC 500. На зимних картах кузов постепенно покрывается снегом.</div>
+      <div class="map-grid" id="mapCardsGrid"></div>
+      <button class="primary-action-btn" id="confirmMapBtn">ПОЕХАТЬ</button>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="platformModal">
-    <div class="modal-card pixel-box">
+    <div class="modal-card ui-panel">
       <div class="modal-title">SYNTH DRIVE</div>
-      <div style="font-size: 8px; color: #FFAD69; margin-top: -4px; margin-bottom: 12px; letter-spacing: 0.5px;">by ex4mpleusername &amp; gemini</div>
-      <div class="modal-subtitle">Солнечный закат на горной трассе до 350 км/ч.</div>
+      <div style="font-size: 11px; font-weight: 600; color: var(--accent-secondary); margin-bottom: 10px;">by ex4mpleusername &amp; gemini</div>
+      <div class="modal-subtitle">Солнечный закат и зимние перевалы на скоростях до 350 км/ч.</div>
 
       <div class="section-label">1. Автомобиль</div>
-      <div class="choice-grid" style="grid-template-columns: 1fr; margin-bottom: 14px;">
-        <button class="pixel-btn selected" id="startCarLexus" data-car="lexuslc500">
+      <div class="choice-grid" style="grid-template-columns: 1fr; margin-bottom: 16px;">
+        <button class="choice-btn selected" id="startCarLexus" data-car="lexuslc500">
           <div>LEXUS LC 500</div>
           <div class="platform-desc">Рубиновое купе</div>
         </button>
@@ -481,11 +727,11 @@
 
       <div class="section-label">2. Выберите управление</div>
       <div class="choice-grid" style="margin-bottom: 4px;">
-        <button class="pixel-btn" id="selectPC">
+        <button class="choice-btn" id="selectPC">
           <div>[ ПК ]</div>
           <div class="platform-desc">W A S D и стрелки</div>
         </button>
-        <button class="pixel-btn" id="selectMobile">
+        <button class="choice-btn" id="selectMobile">
           <div>[ СМАРТФОН ]</div>
           <div class="platform-desc">Экранные кнопки</div>
         </button>
@@ -494,9 +740,13 @@
   </div>
 
   <div class="modal-overlay hidden" id="settingsModal">
-    <div class="modal-card pixel-box">
+    <div class="modal-card ui-panel">
       <div class="modal-title">НАСТРОЙКИ</div>
       <div class="settings-list">
+        <div class="setting-row">
+          <span>Карта</span>
+          <button class="toggle-btn active" id="settingsMapBtn">ЗАКАТНАЯ ТРАССА</button>
+        </div>
         <div class="setting-row">
           <span>Автомобиль</span>
           <button class="toggle-btn active" id="carToggleBtn">LEXUS LC 500</button>
@@ -522,8 +772,8 @@
           <button class="toggle-btn" id="platformToggleBtn">ПК</button>
         </div>
       </div>
-      <div class="section-label" style="margin-top: 4px;">Подсказки по управлению</div>
-      <div id="settingsControlsGuide" style="text-align: left; background: #1A0711; border: 2px solid #6E2438; padding: 10px 12px; margin-bottom: 16px; font-size: 8px; line-height: 1.85; color: var(--text-main);">
+      <div class="section-label">Подсказки по управлению</div>
+      <div class="controls-guide-box" id="settingsControlsGuide">
         <div id="guidePC">
           • Газ / Тормоз: <span class="key-badge">D</span> / <span class="key-badge">A</span> (или <span class="key-badge">→</span> / <span class="key-badge">←</span>)<br>
           • Перестроение: <span class="key-badge">W</span> / <span class="key-badge">S</span> (или <span class="key-badge">↑</span> / <span class="key-badge">↓</span>)<br>
@@ -537,7 +787,7 @@
           • Фары и полный экран: переключатели выше в настройках
         </div>
       </div>
-      <button class="close-modal-btn" id="settingsCloseBtn">ПРОДОЛЖИТЬ</button>
+      <button class="primary-action-btn" id="settingsCloseBtn">ПРОДОЛЖИТЬ</button>
     </div>
   </div>
 
@@ -548,9 +798,16 @@
     const speedDisplay = document.getElementById('speedDisplay');
     const distDisplay = document.getElementById('distDisplay');
     const overtakeDisplay = document.getElementById('overtakeDisplay');
+    const snowDirtDisplay = document.getElementById('snowDirtDisplay');
+    const snowStatBox = document.getElementById('snowStatBox');
     const toastBanner = document.getElementById('toastBanner');
     const platformModal = document.getElementById('platformModal');
     const settingsModal = document.getElementById('settingsModal');
+    const mapModal = document.getElementById('mapModal');
+    const mapCardsGrid = document.getElementById('mapCardsGrid');
+    const confirmMapBtn = document.getElementById('confirmMapBtn');
+    const mapMenuOpenBtn = document.getElementById('mapMenuOpenBtn');
+    const settingsMapBtn = document.getElementById('settingsMapBtn');
     const touchControls = document.getElementById('touchControls');
     const carToggleBtn = document.getElementById('carToggleBtn');
     const fullscreenToggle = document.getElementById('fullscreenToggle');
@@ -559,6 +816,190 @@
     const musicToggle = document.getElementById('musicToggle');
     const platformToggleBtn = document.getElementById('platformToggleBtn');
     const startCarLexus = document.getElementById('startCarLexus');
+
+    const MAPS_CONFIG = {
+      sunset: {
+        id: 'sunset',
+        theme: 'sunset',
+        themeColor: '#240B18',
+        name: 'ЗАКАТНАЯ ТРАССА',
+        badge: 'КЛАССИКА',
+        desc: 'Тёплый закат над горным серпантином и чистый асфальт.',
+        isWinter: false,
+        snowAccumulation: false,
+        streetLightsOn: false,
+        hasStars: true,
+        starAlpha: 0.7,
+        hasSun: true,
+        sunAlpha: 1.0,
+        snowfallCount: 0,
+        skyStops: [
+          [0.0, '#2B0A1B'],
+          [0.24, '#6E182B'],
+          [0.52, '#C84628'],
+          [0.80, '#FF8E36'],
+          [1.0, '#FFD678']
+        ],
+        cloudDarkWarm: 'rgba(155, 38, 46, 0.62)',
+        cloudDarkCool: 'rgba(92, 22, 38, 0.58)',
+        cloudRim: 'rgba(255, 214, 102, 0.78)',
+        farMountain: 'rgba(116, 36, 56, 0.58)',
+        mtnTop: '#7A2634',
+        mtnMid: '#4C1726',
+        mtnBot: '#290B16',
+        mtnSunLit: 'rgba(255, 166, 77, 0.34)',
+        mtnRidge: 'rgba(255, 206, 125, 0.45)',
+        snowCapTop: '#FFF3B0',
+        snowCapMid: '#FF9F45',
+        snowCapBot: '#B83B3A',
+        treeLayers: [
+          { groundOffset: 1, parallax: 0.14, spacing: 14, maxH: 16, dark: '#5C1E2E', hi: '#7E2E3B', trunk: '#34101B', snow: false },
+          { groundOffset: 3, parallax: 0.24, spacing: 15, maxH: 27, dark: '#4A1826', hi: '#6E2532', trunk: '#2B0D16', snow: false },
+          { groundOffset: 8, parallax: 0.42, spacing: 12, maxH: 35, dark: '#2E0F19', hi: '#4A1A26', trunk: '#1C080E', snow: false }
+        ],
+        groundTop: '#33111C',
+        groundBot: '#1A0810',
+        asphaltTop: '#3D2234',
+        asphaltMid: '#291826',
+        asphaltBot: '#1A0F19',
+        shoulderLine: 'rgba(255, 158, 59, 0.75)',
+        laneDash: '#FFF3E0',
+        railColor: '#5C2C3D',
+        railTop: '#FF9E3B',
+        overscanFill: '#4A1228'
+      },
+      snow_night: {
+        id: 'snow_night',
+        theme: 'snow_night',
+        themeColor: '#111629',
+        name: 'СНЕЖНАЯ НОЧЬ',
+        badge: 'ЗИМА · НОЧЬ',
+        desc: 'Холодная горная ночь, заснеженные ели и тёплый свет фонарей.',
+        isWinter: true,
+        snowAccumulation: true,
+        streetLightsOn: true,
+        hasStars: true,
+        starAlpha: 0.92,
+        hasSun: false,
+        sunAlpha: 0,
+        snowfallCount: 66,
+        skyStops: [
+          [0.0, '#060D1C'],
+          [0.32, '#0D1F38'],
+          [0.65, '#193759'],
+          [0.88, '#295075'],
+          [1.0, '#46749C']
+        ],
+        cloudDarkWarm: 'rgba(21, 43, 72, 0.76)',
+        cloudDarkCool: 'rgba(13, 27, 48, 0.80)',
+        cloudRim: 'rgba(176, 218, 255, 0.52)',
+        farMountain: 'rgba(42, 74, 108, 0.65)',
+        mtnTop: '#5E8BB5',
+        mtnMid: '#29486B',
+        mtnBot: '#122238',
+        mtnSunLit: 'rgba(170, 216, 255, 0.22)',
+        mtnRidge: 'rgba(218, 240, 255, 0.62)',
+        snowCapTop: '#F4FAFF',
+        snowCapMid: '#B9D8F2',
+        snowCapBot: '#5A84AE',
+        treeLayers: [
+          { groundOffset: 1, parallax: 0.14, spacing: 15, maxH: 20, dark: '#17344D', hi: '#2B577A', trunk: '#0D1C2B', snow: true, snowTint: '#CFE6FA' },
+          { groundOffset: 3, parallax: 0.24, spacing: 16, maxH: 32, dark: '#11283D', hi: '#234663', trunk: '#091420', snow: true, snowTint: '#E2F2FF' },
+          { groundOffset: 8, parallax: 0.42, spacing: 13, maxH: 42, dark: '#0B1B2B', hi: '#19344D', trunk: '#060D16', snow: true, snowTint: '#F2F9FF' }
+        ],
+        groundTop: '#A5C6E3',
+        groundBot: '#46688A',
+        asphaltTop: '#243547',
+        asphaltMid: '#182433',
+        asphaltBot: '#0F1722',
+        shoulderLine: 'rgba(216, 238, 255, 0.85)',
+        laneDash: '#E8F4FF',
+        railColor: '#435D78',
+        railTop: '#B8DCFA',
+        overscanFill: '#0D1C2E'
+      },
+      snow_day: {
+        id: 'snow_day',
+        theme: 'snow_day',
+        themeColor: '#1E3C5C',
+        name: 'ЗИМНИЙ ДЕНЬ',
+        badge: 'ЗИМА · ДЕНЬ',
+        desc: 'Ясный морозный день, снежные склоны, зимнее солнце и выключенные фонари.',
+        isWinter: true,
+        snowAccumulation: true,
+        streetLightsOn: false,
+        hasStars: false,
+        starAlpha: 0,
+        hasSun: false,
+        hasWinterSun: true,
+        sunAlpha: 0,
+        snowfallCount: 44,
+        skyStops: [
+          [0.0, '#2F6FA8'],
+          [0.34, '#5697CE'],
+          [0.68, '#8EC2EA'],
+          [1.0, '#D8EEFC']
+        ],
+        cloudDarkWarm: 'rgba(116, 158, 196, 0.62)',
+        cloudDarkCool: 'rgba(142, 182, 218, 0.58)',
+        cloudRim: 'rgba(255, 255, 255, 0.94)',
+        farMountain: 'rgba(118, 158, 196, 0.72)',
+        mtnTop: '#8FB7D9',
+        mtnMid: '#5D89B0',
+        mtnBot: '#395E80',
+        mtnSunLit: 'rgba(255, 255, 255, 0.36)',
+        mtnRidge: 'rgba(255, 255, 255, 0.82)',
+        snowCapTop: '#FFFFFF',
+        snowCapMid: '#DCECF9',
+        snowCapBot: '#8CB4D6',
+        treeLayers: [
+          { groundOffset: 1, parallax: 0.14, spacing: 15, maxH: 20, dark: '#295773', hi: '#3F789C', trunk: '#2B2326', snow: true, snowTint: '#FFFFFF' },
+          { groundOffset: 3, parallax: 0.24, spacing: 16, maxH: 32, dark: '#1F465E', hi: '#346685', trunk: '#211B1E', snow: true, snowTint: '#FFFFFF' },
+          { groundOffset: 8, parallax: 0.42, spacing: 13, maxH: 42, dark: '#17364A', hi: '#275069', trunk: '#181316', snow: true, snowTint: '#FFFFFF' }
+        ],
+        groundTop: '#E5F2FC',
+        groundBot: '#A8CBE8',
+        asphaltTop: '#4A627A',
+        asphaltMid: '#364A5E',
+        asphaltBot: '#243342',
+        shoulderLine: 'rgba(255, 255, 255, 0.92)',
+        laneDash: '#FFFFFF',
+        railColor: '#6F89A3',
+        railTop: '#EBF5FF',
+        overscanFill: '#5E9ED4'
+      }
+    };
+
+    const MAP_ORDER = ['sunset', 'snow_night', 'snow_day'];
+    const MAP_STORAGE_KEY = 'synth_drive_map_v1';
+    let currentMapId = localStorage.getItem(MAP_STORAGE_KEY);
+    if (!MAPS_CONFIG[currentMapId]) {
+      currentMapId = 'sunset';
+    }
+    let pendingMapId = currentMapId;
+
+    function getActiveMap() {
+      return MAPS_CONFIG[currentMapId] || MAPS_CONFIG.sunset;
+    }
+
+    function applyMapTheme(mapCfg) {
+      document.body.setAttribute('data-theme', mapCfg.theme || mapCfg.id || 'sunset');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme && mapCfg.themeColor) {
+        metaTheme.setAttribute('content', mapCfg.themeColor);
+      }
+    }
+
+    const SNOW_DIRT_THRESHOLDS = {
+      lightKm: 0.18,
+      heavyKm: 0.45
+    };
+
+    const carDirtState = {
+      level: 0,
+      label: 'ЧИСТО',
+      snowProgress: 0
+    };
 
     const PIXEL_SCALE = 3;
     let width = 0;
@@ -596,6 +1037,8 @@
 
     const CAR_SPRITE_CONFIG = {
       src: 'lexuslc500.png',
+      snowLightSrc: 'lexuslc500_snow_light.png',
+      snowHeavySrc: 'lexuslc500_snow_heavy.png',
       drawW: 124,
       offsetX: -62,
       offsetY: -36,
@@ -606,23 +1049,352 @@
       ]
     };
 
-    const carSprite = { image: null, ready: false, drawH: 76 };
+    const carSprites = {
+      0: { image: null, ready: false, drawH: 76, key: 'clean' },
+      1: { image: null, ready: false, drawH: 76, key: 'snow_light' },
+      2: { image: null, ready: false, drawH: 76, key: 'snow_heavy' }
+    };
 
-    function loadCarSprite() {
+    function loadSingleCarSprite(levelIndex, primarySrc, fallbackSrc) {
       const cfg = CAR_SPRITE_CONFIG;
       const img = new Image();
+      let triedFallback = false;
       img.onload = () => {
         const natW = img.naturalWidth || img.width || 512;
         const natH = img.naturalHeight || img.height || 512;
         const aspect = natH / natW;
-        carSprite.drawH = Math.max(24, Math.round(cfg.drawW * aspect));
-        carSprite.image = img;
-        carSprite.ready = true;
+        carSprites[levelIndex].drawH = Math.max(24, Math.round(cfg.drawW * aspect));
+        carSprites[levelIndex].image = img;
+        carSprites[levelIndex].ready = true;
       };
-      img.src = cfg.src;
+      img.onerror = () => {
+        if (!triedFallback && fallbackSrc) {
+          triedFallback = true;
+          img.src = fallbackSrc;
+        }
+      };
+      img.src = primarySrc;
+    }
+
+    function loadCarSprite() {
+      loadSingleCarSprite(0, CAR_SPRITE_CONFIG.src, null);
+      loadSingleCarSprite(1, CAR_SPRITE_CONFIG.snowLightSrc, CAR_SPRITE_CONFIG.src);
+      loadSingleCarSprite(2, CAR_SPRITE_CONFIG.snowHeavySrc, CAR_SPRITE_CONFIG.snowLightSrc || CAR_SPRITE_CONFIG.src);
     }
 
     loadCarSprite();
+
+    function getActivePlayerSprite() {
+      const activeMap = getActiveMap();
+      if (!activeMap.snowAccumulation) {
+        return carSprites[0];
+      }
+      const preferred = carSprites[carDirtState.level];
+      if (preferred && preferred.ready && preferred.image) {
+        return preferred;
+      }
+      if (carDirtState.level === 2 && carSprites[1] && carSprites[1].ready) {
+        return carSprites[1];
+      }
+      return carSprites[0];
+    }
+
+    function getPlayerScreenX() {
+      return Math.floor(width * 0.5 + car.recoilOffsetX);
+    }
+
+    function resetSnowDirtState() {
+      carDirtState.level = 0;
+      carDirtState.label = 'ЧИСТО';
+      carDirtState.snowProgress = 0;
+      if (snowDirtDisplay) {
+        snowDirtDisplay.textContent = 'ЧИСТО';
+        snowDirtDisplay.style.color = '';
+      }
+    }
+
+    function updateSnowDirtState() {
+      const activeMap = getActiveMap();
+      if (!activeMap.snowAccumulation) {
+        carDirtState.level = 0;
+        carDirtState.label = 'ЧИСТО';
+        carDirtState.snowProgress = 0;
+        if (snowStatBox) snowStatBox.style.display = 'none';
+        return;
+      }
+
+      if (snowStatBox) snowStatBox.style.display = 'flex';
+      const kmDriven = distanceMeters / 1000;
+      carDirtState.snowProgress = Math.min(1, kmDriven / SNOW_DIRT_THRESHOLDS.heavyKm);
+
+      let nextLevel = 0;
+      if (kmDriven >= SNOW_DIRT_THRESHOLDS.heavyKm) {
+        nextLevel = 2;
+      } else if (kmDriven >= SNOW_DIRT_THRESHOLDS.lightKm) {
+        nextLevel = 1;
+      }
+
+      if (nextLevel !== carDirtState.level) {
+        const prevLevel = carDirtState.level;
+        carDirtState.level = nextLevel;
+        if (nextLevel === 1) {
+          carDirtState.label = 'ЛЁГКИЙ СНЕГ';
+          if (prevLevel < 1) showToast('КУЗОВ ПОКРЫЛСЯ ЛЁГКИМ СНЕГОМ');
+        } else if (nextLevel === 2) {
+          carDirtState.label = 'СИЛЬНЫЙ СНЕГ';
+          if (prevLevel < 2) showToast('АВТОМОБИЛЬ СИЛЬНО ЗАСНЕЖЕНЁН');
+        } else {
+          carDirtState.label = 'ЧИСТО';
+        }
+      }
+
+      if (snowDirtDisplay) {
+        snowDirtDisplay.textContent = carDirtState.label;
+        if (carDirtState.level === 2) {
+          snowDirtDisplay.style.color = '#8FE8FF';
+        } else if (carDirtState.level === 1) {
+          snowDirtDisplay.style.color = '#DDF2FF';
+        } else {
+          snowDirtDisplay.style.color = '';
+        }
+      }
+    }
+
+    const car = {
+      velocity: 0,
+      kmh: 0,
+      maxKmh: 350,
+      maxReverseKmh: -80,
+      maxForward: 19.45,
+      maxReverse: -4.5,
+      wheelAngle: 0,
+      lanePos: 1,
+      targetLane: 1,
+      originLane: 1,
+      recoilOffsetX: 0,
+      gear: 1,
+      shiftTimer: 0,
+      shiftDuration: 0.22,
+      pitch: 0,
+      rollTilt: 0,
+      crashFlash: 0
+    };
+
+    let worldX = 0;
+    let distanceMeters = 0;
+    let overtakes = 0;
+    let currentKmh = 0;
+    let time = 0;
+    let lastFrameTime = performance.now();
+    const trafficCars = [];
+    let spawnCooldown = 0;
+    let toastTimeout = null;
+
+    function resetRunForMap(newMapId) {
+      currentMapId = MAPS_CONFIG[newMapId] ? newMapId : 'sunset';
+      pendingMapId = currentMapId;
+      localStorage.setItem(MAP_STORAGE_KEY, currentMapId);
+      applyMapTheme(getActiveMap());
+
+      worldX = 0;
+      distanceMeters = 0;
+      overtakes = 0;
+      currentKmh = 0;
+      spawnCooldown = 0;
+      trafficCars.length = 0;
+
+      car.velocity = 0;
+      car.kmh = 0;
+      car.wheelAngle = 0;
+      car.lanePos = 1;
+      car.targetLane = 1;
+      car.originLane = 1;
+      car.recoilOffsetX = 0;
+      car.gear = 1;
+      car.shiftTimer = 0;
+      car.pitch = 0;
+      car.rollTilt = 0;
+      car.crashFlash = 0;
+
+      resetSnowDirtState();
+      updateSnowDirtState();
+
+      speedDisplay.textContent = '0 км/ч';
+      speedDisplay.classList.remove('hyper');
+      distDisplay.textContent = '0.00 км';
+      overtakeDisplay.textContent = '0';
+
+      if (settingsMapBtn) {
+        settingsMapBtn.textContent = getActiveMap().name;
+      }
+    }
+
+    applyMapTheme(getActiveMap());
+
+    function renderMapThumbnails() {
+      MAP_ORDER.forEach(mapId => {
+        const thumbCanvas = document.getElementById(`mapThumb_${mapId}`);
+        if (!thumbCanvas) return;
+        const mCfg = MAPS_CONFIG[mapId];
+        const tCtx = thumbCanvas.getContext('2d');
+        const tw = thumbCanvas.width;
+        const th = thumbCanvas.height;
+        const hY = Math.floor(th * 0.56);
+
+        const g = tCtx.createLinearGradient(0, 0, 0, hY);
+        mCfg.skyStops.forEach(([stop, col]) => g.addColorStop(stop, col));
+        tCtx.fillStyle = g;
+        tCtx.fillRect(0, 0, tw, hY);
+
+        if (mCfg.hasSun) {
+          tCtx.fillStyle = '#FFE066';
+          tCtx.beginPath();
+          tCtx.arc(Math.floor(tw * 0.72), Math.floor(hY * 0.42), 11, 0, Math.PI * 2);
+          tCtx.fill();
+        } else if (mCfg.hasWinterSun) {
+          const sx = Math.floor(tw * 0.80);
+          const sy = Math.floor(hY * 0.30);
+          const sg = tCtx.createRadialGradient(sx, sy, 2, sx, sy, 18);
+          sg.addColorStop(0, 'rgba(255, 252, 235, 0.95)');
+          sg.addColorStop(0.5, 'rgba(214, 240, 255, 0.35)');
+          sg.addColorStop(1, 'rgba(214, 240, 255, 0)');
+          tCtx.fillStyle = sg;
+          tCtx.fillRect(sx - 18, sy - 18, 36, 36);
+          tCtx.fillStyle = '#FFFDF5';
+          tCtx.beginPath();
+          tCtx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+          tCtx.fill();
+        } else if (mCfg.hasStars) {
+          tCtx.fillStyle = '#E6F4FF';
+          tCtx.fillRect(14, 7, 2, 2);
+          tCtx.fillRect(42, 12, 1, 1);
+          tCtx.fillRect(78, 6, 2, 2);
+          tCtx.fillRect(105, 14, 1, 1);
+        }
+
+        tCtx.fillStyle = mCfg.mtnMid;
+        tCtx.beginPath();
+        tCtx.moveTo(0, hY);
+        tCtx.lineTo(28, hY - 16);
+        tCtx.lineTo(58, hY - 6);
+        tCtx.lineTo(92, hY - 20);
+        tCtx.lineTo(tw, hY - 8);
+        tCtx.lineTo(tw, hY);
+        tCtx.closePath();
+        tCtx.fill();
+
+        if (mCfg.isWinter) {
+          tCtx.fillStyle = mCfg.snowCapTop;
+          tCtx.beginPath();
+          tCtx.moveTo(22, hY - 12);
+          tCtx.lineTo(28, hY - 16);
+          tCtx.lineTo(35, hY - 11);
+          tCtx.lineTo(28, hY - 10);
+          tCtx.closePath();
+          tCtx.fill();
+        }
+
+        tCtx.fillStyle = mCfg.treeLayers[2].dark;
+        for (let x = 4; x < tw; x += 12) {
+          tCtx.beginPath();
+          tCtx.moveTo(x - 5, hY + 2);
+          tCtx.lineTo(x, hY - 10);
+          tCtx.lineTo(x + 5, hY + 2);
+          tCtx.closePath();
+          tCtx.fill();
+          if (mCfg.isWinter) {
+            tCtx.fillStyle = '#FFFFFF';
+            tCtx.fillRect(x - 2, hY - 6, 4, 2);
+            tCtx.fillStyle = mCfg.treeLayers[2].dark;
+          }
+        }
+
+        tCtx.fillStyle = mCfg.groundTop;
+        tCtx.fillRect(0, hY + 2, tw, th - hY - 2);
+
+        const rTop = hY + Math.floor((th - hY) * 0.25);
+        tCtx.fillStyle = mCfg.asphaltMid;
+        tCtx.fillRect(0, rTop, tw, th - rTop);
+
+        tCtx.fillStyle = mCfg.laneDash;
+        const midLine = rTop + Math.floor((th - rTop) * 0.48);
+        for (let dx = 4; dx < tw; dx += 18) {
+          tCtx.fillRect(dx, midLine, 9, 2);
+        }
+
+        if (mCfg.isWinter) {
+          const lampX = Math.floor(tw * 0.35);
+          tCtx.fillStyle = '#2B3A4A';
+          tCtx.fillRect(lampX, rTop - 16, 2, 16);
+          tCtx.fillStyle = mCfg.streetLightsOn ? '#FFE680' : '#7D92A6';
+          tCtx.fillRect(lampX - 1, rTop - 17, 4, 2);
+          if (mCfg.streetLightsOn) {
+            tCtx.fillStyle = 'rgba(255, 214, 102, 0.25)';
+            tCtx.fillRect(lampX - 8, rTop - 6, 18, 12);
+          }
+        }
+      });
+    }
+
+    function buildMapCardsUI() {
+      if (!mapCardsGrid) return;
+      mapCardsGrid.innerHTML = '';
+      MAP_ORDER.forEach(mapId => {
+        const cfg = MAPS_CONFIG[mapId];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'map-select-card' + (pendingMapId === mapId ? ' selected' : '');
+        card.dataset.mapId = mapId;
+        card.innerHTML = `
+          <canvas class="map-thumb" id="mapThumb_${mapId}" width="160" height="82"></canvas>
+          <span class="map-card-badge">${cfg.badge}</span>
+          <div class="map-card-title">${cfg.name}</div>
+          <div class="map-card-desc">${cfg.desc}</div>
+        `;
+        card.addEventListener('click', () => {
+          initAudio();
+          pendingMapId = mapId;
+          document.querySelectorAll('.map-select-card').forEach(el => {
+            el.classList.toggle('selected', el.dataset.mapId === pendingMapId);
+          });
+        });
+        mapCardsGrid.appendChild(card);
+      });
+      renderMapThumbnails();
+    }
+
+    function openMapMenu() {
+      initAudio();
+      pendingMapId = currentMapId;
+      buildMapCardsUI();
+      mapModal.classList.remove('hidden');
+    }
+
+    if (mapMenuOpenBtn) {
+      mapMenuOpenBtn.addEventListener('click', openMapMenu);
+    }
+
+    if (settingsMapBtn) {
+      settingsMapBtn.addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        openMapMenu();
+      });
+    }
+
+    if (confirmMapBtn) {
+      confirmMapBtn.addEventListener('click', () => {
+        initAudio();
+        const chosen = pendingMapId || currentMapId;
+        resetRunForMap(chosen);
+        mapModal.classList.add('hidden');
+        showToast(`КАРТА: ${getActiveMap().name}`);
+      });
+    }
+
+    buildMapCardsUI();
+    resetSnowDirtState();
+    updateSnowDirtState();
+    if (settingsMapBtn) settingsMapBtn.textContent = getActiveMap().name;
 
     startCarLexus.addEventListener('click', () => {
       initAudio();
@@ -747,6 +1519,7 @@
 
     document.getElementById('settingsOpenBtn').addEventListener('click', () => {
       initAudio();
+      if (settingsMapBtn) settingsMapBtn.textContent = getActiveMap().name;
       syncFullscreenButton();
       settingsModal.classList.remove('hidden');
     });
@@ -1060,10 +1833,10 @@
       playHornSound();
       showToast('БИ-БИП!');
 
-      const playerX = Math.floor(width * 0.28);
+      const playerX = getPlayerScreenX();
       const playerLane = Math.round(car.lanePos);
       trafficCars.forEach(t => {
-        if (t.lane === playerLane && t.x > playerX - 40 && t.x < playerX + 340) {
+        if (t.lane === playerLane && t.x > playerX - 60 && t.x < playerX + 340) {
           t.targetLane = playerLane === 0 ? 1 : 0;
           t.yielding = true;
           t.speed = Math.max(t.speed, car.velocity * 0.65 + 2.2);
@@ -1178,32 +1951,6 @@
 
     const MAX_KMH = 350;
     const GEAR_THRESHOLDS = [0, 58, 112, 168, 225, 285, 351];
-    const car = {
-      velocity: 0,
-      kmh: 0,
-      maxKmh: MAX_KMH,
-      maxReverseKmh: -80,
-      maxForward: 19.45,
-      maxReverse: -4.5,
-      wheelAngle: 0,
-      lanePos: 1,
-      targetLane: 1,
-      originLane: 1,
-      recoilOffsetX: 0,
-      gear: 1,
-      shiftTimer: 0,
-      shiftDuration: 0.22,
-      pitch: 0,
-      rollTilt: 0,
-      crashFlash: 0
-    };
-
-    let worldX = 0;
-    let distanceMeters = 0;
-    let overtakes = 0;
-    let currentKmh = 0;
-    let time = 0;
-    let lastFrameTime = performance.now();
 
     function getAccelRateKmhPerSec(kmh) {
       if (kmh < 100) {
@@ -1216,7 +1963,6 @@
         return 8.47;
       }
     }
-    let toastTimeout = null;
 
     const speedLines = Array.from({ length: 28 }, () => ({
       x: Math.random(),
@@ -1226,15 +1972,30 @@
       bright: Math.random() > 0.45
     }));
 
+    const snowFlakes = Array.from({ length: 66 }, (_, i) => {
+      const layer = i % 3;
+      const sizeMap = [1.0, 1.4, 2.0];
+      const baseFallMap = [10, 17, 26];
+      const speedFactorMap = [0.55, 1.0, 1.55];
+      return {
+        x: ((i * 41) % 100) / 100,
+        y: ((i * 29) % 100) / 100,
+        layer,
+        r: sizeMap[layer],
+        baseFall: baseFallMap[layer],
+        speedFactor: speedFactorMap[layer],
+        driftPhase: i * 0.9,
+        currentVx: 0,
+        currentVy: baseFallMap[layer]
+      };
+    });
+
     function showToast(text) {
       toastBanner.textContent = text;
       toastBanner.classList.add('show');
       clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => toastBanner.classList.remove('show'), 1200);
     }
-
-    const trafficCars = [];
-    let spawnCooldown = 0;
 
     const TRAFFIC_PALETTES = [
       { top: '#E8EEF2', mid: '#A8B8C4', dark: '#52606D', glass: '#1F2933', style: 'sedan' },
@@ -1255,7 +2016,7 @@
       const palette = TRAFFIC_PALETTES[Math.floor(Math.random() * TRAFFIC_PALETTES.length)];
       const speed = 4.2 + Math.random() * 3.8;
       trafficCars.push({
-        x: width + 90,
+        x: width + 110,
         lane,
         lanePos: lane,
         targetLane: lane,
@@ -1264,7 +2025,8 @@
         palette,
         bodyStyle: palette.style || 'sedan',
         wheelAngle: 0,
-        passed: false
+        passed: false,
+        dirtSeed: Math.random()
       });
     }
 
@@ -1276,96 +2038,126 @@
       warmth: i % 2 === 0
     }));
 
-    const skyStars = Array.from({ length: 34 }, (_, i) => ({
+    const skyStars = Array.from({ length: 38 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
-      y: ((i * 37) % 42) / 100,
+      y: ((i * 37) % 44) / 100,
       size: i % 5 === 0 ? 2 : 1,
       phase: i * 1.15
     }));
 
-    function drawSkyAndSun(horizonY) {
+    function drawSkyAndSun(horizonY, mapCfg) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0.0, '#2B0A1B');
-      skyGrad.addColorStop(0.24, '#6E182B');
-      skyGrad.addColorStop(0.52, '#C84628');
-      skyGrad.addColorStop(0.80, '#FF8E36');
-      skyGrad.addColorStop(1.0, '#FFD678');
+      mapCfg.skyStops.forEach(([stop, col]) => skyGrad.addColorStop(stop, col));
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, horizonY);
 
-      skyStars.forEach(st => {
-        const sx = Math.floor(st.x * width);
-        const sy = Math.floor(st.y * horizonY);
-        const twinkle = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.phase));
-        ctx.fillStyle = `rgba(255, 235, 200, ${twinkle.toFixed(2)})`;
-        ctx.fillRect(sx, sy, st.size, st.size);
-      });
+      if (mapCfg.hasStars) {
+        skyStars.forEach(st => {
+          const sx = Math.floor(st.x * width);
+          const sy = Math.floor(st.y * horizonY);
+          const twinkle = (0.28 + 0.46 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.phase))) * mapCfg.starAlpha;
+          ctx.fillStyle = mapCfg.isWinter
+            ? `rgba(215, 240, 255, ${twinkle.toFixed(2)})`
+            : `rgba(255, 235, 200, ${twinkle.toFixed(2)})`;
+          ctx.fillRect(sx, sy, st.size, st.size);
+        });
+      }
 
       for (let b = 0; b < 5; b++) {
         const bandY = Math.floor(horizonY * (0.48 + b * 0.10));
-        ctx.fillStyle = b % 2 === 0
-          ? 'rgba(255, 178, 92, 0.08)'
-          : 'rgba(120, 24, 42, 0.10)';
+        ctx.fillStyle = mapCfg.isWinter
+          ? (b % 2 === 0 ? 'rgba(205, 232, 255, 0.07)' : 'rgba(14, 30, 52, 0.08)')
+          : (b % 2 === 0 ? 'rgba(255, 178, 92, 0.08)' : 'rgba(120, 24, 42, 0.10)');
         ctx.fillRect(0, bandY, width, 2);
       }
 
       const sunX = Math.floor(width * 0.70);
       const sunY = Math.floor(horizonY * 0.40);
-      const sunRadius = Math.max(24, Math.floor(Math.min(width, height) * 0.12));
 
-      const glowGrad = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.3, sunX, sunY, sunRadius * 4.8);
-      glowGrad.addColorStop(0, 'rgba(255, 246, 195, 0.82)');
-      glowGrad.addColorStop(0.32, 'rgba(255, 148, 56, 0.42)');
-      glowGrad.addColorStop(0.68, 'rgba(224, 58, 43, 0.16)');
-      glowGrad.addColorStop(1, 'rgba(74, 18, 40, 0)');
-      ctx.fillStyle = glowGrad;
-      ctx.fillRect(0, 0, width, horizonY);
+      if (mapCfg.hasSun) {
+        const sunRadius = Math.max(24, Math.floor(Math.min(width, height) * 0.12));
 
-      ctx.save();
-      for (let r = -3; r <= 3; r++) {
-        const angle = r * 0.14;
-        ctx.strokeStyle = 'rgba(255, 224, 130, 0.09)';
-        ctx.lineWidth = 2;
+        const glowGrad = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.3, sunX, sunY, sunRadius * 4.8);
+        glowGrad.addColorStop(0, 'rgba(255, 246, 195, 0.82)');
+        glowGrad.addColorStop(0.32, 'rgba(255, 148, 56, 0.42)');
+        glowGrad.addColorStop(0.68, 'rgba(224, 58, 43, 0.16)');
+        glowGrad.addColorStop(1, 'rgba(74, 18, 40, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.fillRect(0, 0, width, horizonY);
+
+        ctx.save();
+        for (let r = -3; r <= 3; r++) {
+          const angle = r * 0.14;
+          ctx.strokeStyle = 'rgba(255, 224, 130, 0.09)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sunX, sunY);
+          ctx.lineTo(sunX + Math.sin(angle) * width * 0.75, sunY - Math.cos(angle) * horizonY * 0.85);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
+        sunGrad.addColorStop(0, '#FFFDF0');
+        sunGrad.addColorStop(0.5, '#FFE066');
+        sunGrad.addColorStop(1, '#FF6B35');
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(sunX, sunY);
-        ctx.lineTo(sunX + Math.sin(angle) * width * 0.75, sunY - Math.cos(angle) * horizonY * 0.85);
+        ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+        ctx.fillStyle = sunGrad;
+        ctx.fill();
+
+        ctx.fillStyle = '#E86A2C';
+        for (let i = 1; i <= 4; i++) {
+          const stripeY = sunY + sunRadius * (0.35 + i * 0.14);
+          const stripeH = Math.max(1, Math.floor(i * 0.65));
+          ctx.fillRect(sunX - sunRadius, Math.floor(stripeY), sunRadius * 2, stripeH);
+        }
+        ctx.restore();
+      } else if (mapCfg.hasWinterSun) {
+        const wSunX = Math.floor(width * 0.82);
+        const wSunY = Math.max(22, Math.floor(horizonY * 0.25));
+        const wSunR = Math.max(11, Math.floor(Math.min(width, height) * 0.045));
+
+        const haloGrad = ctx.createRadialGradient(wSunX, wSunY, wSunR * 0.4, wSunX, wSunY, wSunR * 5.2);
+        haloGrad.addColorStop(0, 'rgba(255, 252, 232, 0.88)');
+        haloGrad.addColorStop(0.28, 'rgba(232, 246, 255, 0.36)');
+        haloGrad.addColorStop(0.65, 'rgba(182, 222, 250, 0.12)');
+        haloGrad.addColorStop(1, 'rgba(182, 222, 250, 0)');
+        ctx.fillStyle = haloGrad;
+        ctx.fillRect(wSunX - wSunR * 5.5, 0, wSunR * 11, horizonY);
+
+        ctx.strokeStyle = 'rgba(255, 254, 242, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(wSunX, wSunY, wSunR * 1.9, 0, Math.PI * 2);
         ctx.stroke();
-      }
-      ctx.restore();
 
-      const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
-      sunGrad.addColorStop(0, '#FFFDF0');
-      sunGrad.addColorStop(0.5, '#FFE066');
-      sunGrad.addColorStop(1, '#FF6B35');
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
-      ctx.fillStyle = sunGrad;
-      ctx.fill();
-
-      ctx.fillStyle = '#E86A2C';
-      for (let i = 1; i <= 4; i++) {
-        const stripeY = sunY + sunRadius * (0.35 + i * 0.14);
-        const stripeH = Math.max(1, Math.floor(i * 0.65));
-        ctx.fillRect(sunX - sunRadius, Math.floor(stripeY), sunRadius * 2, stripeH);
+        const discGrad = ctx.createRadialGradient(wSunX - wSunR * 0.25, wSunY - wSunR * 0.25, 1, wSunX, wSunY, wSunR);
+        discGrad.addColorStop(0, '#FFFFFF');
+        discGrad.addColorStop(0.75, '#FFF8DC');
+        discGrad.addColorStop(1, '#FFE8A3');
+        ctx.fillStyle = discGrad;
+        ctx.beginPath();
+        ctx.arc(wSunX, wSunY, wSunR, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.restore();
 
       clouds.forEach(c => {
         const cx = Math.floor(((c.x * width + time * c.speed * 20) % (width + 140)) - 70);
         const cy = Math.floor(c.y * horizonY);
-        ctx.fillStyle = c.warmth ? 'rgba(155, 38, 46, 0.62)' : 'rgba(92, 22, 38, 0.58)';
+        ctx.fillStyle = c.warmth ? mapCfg.cloudDarkWarm : mapCfg.cloudDarkCool;
         ctx.fillRect(cx, cy, c.w, 6);
         ctx.fillRect(cx + 8, cy - 4, c.w - 16, 5);
         ctx.fillRect(cx + 16, cy - 7, Math.max(10, c.w - 32), 3);
-        ctx.fillStyle = 'rgba(255, 214, 102, 0.78)';
+        ctx.fillStyle = mapCfg.cloudRim;
         ctx.fillRect(cx + 2, cy + 5, c.w - 4, 2);
       });
 
       return { sunX, sunY };
     }
 
-    function drawMountains(horizonY, sunX) {
+    function drawMountains(horizonY, sunX, mapCfg) {
       const farSegW = 34;
       const farParallax = worldX * 0.04;
       const farStart = Math.floor(farParallax / farSegW) - 2;
@@ -1381,7 +2173,7 @@
         ctx.lineTo(x1, Math.floor(horizonY - h1));
         ctx.lineTo(x1, horizonY);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(116, 36, 56, 0.58)';
+        ctx.fillStyle = mapCfg.farMountain;
         ctx.fill();
       }
 
@@ -1399,9 +2191,9 @@
         const peakY = Math.floor(horizonY - Math.max(h0, h1));
 
         const mtnGrad = ctx.createLinearGradient(0, peakY, 0, horizonY);
-        mtnGrad.addColorStop(0, '#7A2634');
-        mtnGrad.addColorStop(0.65, '#4C1726');
-        mtnGrad.addColorStop(1, '#290B16');
+        mtnGrad.addColorStop(0, mapCfg.mtnTop);
+        mtnGrad.addColorStop(0.65, mapCfg.mtnMid);
+        mtnGrad.addColorStop(1, mapCfg.mtnBot);
         ctx.beginPath();
         ctx.moveTo(x0, horizonY);
         ctx.lineTo(x0, Math.floor(horizonY - h0));
@@ -1417,18 +2209,18 @@
         ctx.lineTo(x1, Math.floor(horizonY - h1));
         ctx.lineTo((x0 + x1) / 2 + sunSide * 8, horizonY);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 166, 77, 0.34)';
+        ctx.fillStyle = mapCfg.mtnSunLit;
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 206, 125, 0.45)';
+        ctx.strokeStyle = mapCfg.mtnRidge;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x0, Math.floor(horizonY - h0));
         ctx.lineTo(x1, Math.floor(horizonY - h1));
         ctx.stroke();
 
-        const snowLine = 20;
-        if (h0 > 62 || h1 > 62) {
+        const snowLine = mapCfg.isWinter ? 32 : 20;
+        if (mapCfg.isWinter || h0 > 62 || h1 > 62) {
           ctx.beginPath();
           ctx.moveTo(x0, Math.floor(horizonY - h0));
           ctx.lineTo(x1, Math.floor(horizonY - h1));
@@ -1437,33 +2229,46 @@
           ctx.lineTo(x0, Math.floor(horizonY - h0 + snowLine));
           ctx.closePath();
           const snowGrad = ctx.createLinearGradient(0, peakY, 0, peakY + snowLine);
-          snowGrad.addColorStop(0, '#FFF3B0');
-          snowGrad.addColorStop(0.55, '#FF9F45');
-          snowGrad.addColorStop(1, '#B83B3A');
+          snowGrad.addColorStop(0, mapCfg.snowCapTop);
+          snowGrad.addColorStop(0.55, mapCfg.snowCapMid);
+          snowGrad.addColorStop(1, mapCfg.snowCapBot);
           ctx.fillStyle = snowGrad;
           ctx.fill();
         }
       }
     }
 
-    function drawForest(horizonY) {
-      drawTreeLayer(horizonY + 1, 0.14, 14, 16, '#5C1E2E', '#7E2E3B', '#34101B');
-      drawTreeLayer(horizonY + 3, 0.24, 15, 27, '#4A1826', '#6E2532', '#2B0D16');
-      drawTreeLayer(horizonY + 8, 0.42, 12, 35, '#2E0F19', '#4A1A26', '#1C080E');
+    function drawForest(horizonY, mapCfg) {
+      mapCfg.treeLayers.forEach(layer => {
+        drawTreeLayer(
+          horizonY + layer.groundOffset,
+          layer.parallax,
+          layer.spacing,
+          layer.maxH,
+          layer.dark,
+          layer.hi,
+          layer.trunk,
+          layer.snow,
+          layer.snowTint
+        );
+      });
     }
 
-    function drawTreeLayer(groundY, parallaxFactor, spacing, maxH, darkColor, highlightColor, trunkColor) {
+    function drawTreeLayer(groundY, parallaxFactor, spacing, maxH, darkColor, highlightColor, trunkColor, hasSnow, snowTint) {
       const scroll = worldX * parallaxFactor;
       const startIdx = Math.floor(scroll / spacing) - 2;
       const count = Math.ceil(width / spacing) + 4;
 
       for (let i = startIdx; i < startIdx + count; i++) {
-        const seed = Math.abs(Math.sin(i * 19.37));
-        const tx = Math.floor(i * spacing - scroll + (seed - 0.5) * 6);
-        const th = Math.floor(maxH * (0.65 + seed * 0.45));
-        const tw = Math.floor(th * 0.52);
+        const seedA = Math.abs(Math.sin(i * 19.37));
+        const seedB = Math.abs(Math.cos(i * 11.13));
+        const tx = Math.floor(i * spacing - scroll + (seedA - 0.5) * 7);
+        const sizeScale = 0.58 + seedA * 0.66;
+        const th = Math.max(10, Math.floor(maxH * sizeScale));
+        const tw = Math.max(4, Math.floor(th * (0.44 + seedB * 0.22)));
+        const tiers = seedA > 0.65 ? 4 : (seedB < 0.3 ? 2 : 3);
 
-        const trunkH = Math.max(4, Math.floor(th * 0.22));
+        const trunkH = Math.max(3, Math.floor(th * 0.20));
         const trunkW = Math.max(2, Math.floor(tw * 0.22));
         ctx.fillStyle = trunkColor;
         ctx.fillRect(tx - Math.floor(trunkW / 2), groundY - trunkH, trunkW, trunkH + 2);
@@ -1471,10 +2276,11 @@
         const crownBaseY = groundY - trunkH + 1;
         const crownH = th - trunkH;
 
-        for (let tier = 0; tier < 3; tier++) {
-          const tierY = crownBaseY - Math.floor(crownH * (tier * 0.26));
-          const tierTop = tierY - Math.floor(crownH * 0.44);
-          const tierW = Math.floor(tw * (1 - tier * 0.22));
+        for (let tier = 0; tier < tiers; tier++) {
+          const frac = tier / Math.max(1, tiers);
+          const tierY = crownBaseY - Math.floor(crownH * frac);
+          const tierTop = tierY - Math.floor(crownH * (0.48 / Math.max(1, tiers * 0.45)));
+          const tierW = Math.max(2, Math.floor(tw * (1 - frac * 0.68)));
 
           ctx.beginPath();
           ctx.moveTo(tx - tierW, tierY);
@@ -1491,16 +2297,69 @@
           ctx.closePath();
           ctx.fillStyle = highlightColor;
           ctx.fill();
+
+          if (hasSnow) {
+            const capW = Math.max(2, Math.floor(tierW * 0.85));
+            const capH = Math.max(1, Math.min(3, Math.floor((tierY - tierTop) * 0.34)));
+            ctx.fillStyle = snowTint || '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(tx - capW, tierY - 1);
+            ctx.lineTo(tx, tierTop);
+            ctx.lineTo(tx + capW, tierY - 1);
+            ctx.lineTo(tx + capW - 1, tierY - 1 + capH);
+            ctx.lineTo(tx - capW + 1, tierY - 1 + capH);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
       }
     }
 
-    function drawRoad(horizonY) {
+    function drawStreetLights(railY, roadTop, mapCfg) {
+      if (!mapCfg.isWinter) return;
+      const postSpacing = 126;
+      const postScroll = worldX * 1.05;
+      const firstPost = Math.floor(postScroll / postSpacing) - 1;
+      const count = Math.ceil(width / postSpacing) + 3;
+      const poleHeight = 46;
+
+      for (let i = firstPost; i < firstPost + count; i++) {
+        const lx = Math.floor(i * postSpacing - postScroll);
+        const poleTopY = railY - poleHeight;
+
+        if (mapCfg.streetLightsOn) {
+          const glowR = 42;
+          const lampGlow = ctx.createRadialGradient(lx + 5, poleTopY + 1, 1, lx + 5, poleTopY + 12, glowR);
+          lampGlow.addColorStop(0, 'rgba(255, 226, 134, 0.74)');
+          lampGlow.addColorStop(0.45, 'rgba(255, 178, 74, 0.24)');
+          lampGlow.addColorStop(1, 'rgba(255, 150, 50, 0)');
+          ctx.fillStyle = lampGlow;
+          ctx.fillRect(lx - glowR + 5, poleTopY - glowR + 6, glowR * 2, glowR * 2);
+
+          const poolGlow = ctx.createRadialGradient(lx + 5, roadTop + 8, 2, lx + 5, roadTop + 12, 30);
+          poolGlow.addColorStop(0, 'rgba(255, 214, 112, 0.28)');
+          poolGlow.addColorStop(1, 'rgba(255, 214, 112, 0)');
+          ctx.fillStyle = poolGlow;
+          ctx.fillRect(lx - 26, roadTop - 2, 60, 24);
+        }
+
+        ctx.fillStyle = mapCfg.id === 'snow_day' ? '#2E4257' : '#182636';
+        ctx.fillRect(lx, poleTopY + 6, 2, poleHeight - 4);
+        ctx.fillRect(lx, poleTopY, 2, 7);
+        ctx.fillRect(lx, poleTopY, 8, 2);
+        ctx.fillRect(lx + 6, poleTopY + 1, 2, 2);
+
+        ctx.fillStyle = mapCfg.streetLightsOn ? '#FFF5BD' : '#7D95AD';
+        ctx.fillRect(lx + 5, poleTopY + 2, 4, 2);
+      }
+    }
+
+    function drawRoad(horizonY, mapCfg) {
       const roadHeight = height - horizonY;
 
       const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-      groundGrad.addColorStop(0, '#33111C');
-      groundGrad.addColorStop(1, '#1A0810');
+      groundGrad.addColorStop(0, mapCfg.groundTop);
+      groundGrad.addColorStop(1, mapCfg.groundBot);
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, horizonY, width, roadHeight);
 
@@ -1511,18 +2370,29 @@
       for (let i = firstRock; i < firstRock + Math.ceil(width / roadsideSpacing) + 2; i++) {
         const rx = Math.floor(i * roadsideSpacing - roadsideScroll);
         const rSeed = Math.abs(Math.cos(i * 11.73));
-        ctx.fillStyle = 'rgba(255, 158, 59, 0.16)';
-        ctx.fillRect(rx, rockBandY + Math.floor(rSeed * 5), 4 + Math.floor(rSeed * 4), 2);
-        ctx.fillStyle = 'rgba(22, 7, 13, 0.55)';
-        ctx.fillRect(rx + 1, rockBandY + Math.floor(rSeed * 5) + 2, 4 + Math.floor(rSeed * 3), 2);
+        if (mapCfg.isWinter) {
+          ctx.fillStyle = mapCfg.id === 'snow_day'
+            ? 'rgba(255, 255, 255, 0.52)'
+            : 'rgba(210, 236, 255, 0.24)';
+          ctx.fillRect(rx, rockBandY + Math.floor(rSeed * 5), 6 + Math.floor(rSeed * 5), 2);
+          ctx.fillStyle = mapCfg.id === 'snow_day'
+            ? 'rgba(72, 108, 144, 0.34)'
+            : 'rgba(12, 24, 42, 0.55)';
+          ctx.fillRect(rx + 1, rockBandY + Math.floor(rSeed * 5) + 2, 5 + Math.floor(rSeed * 4), 2);
+        } else {
+          ctx.fillStyle = 'rgba(255, 158, 59, 0.16)';
+          ctx.fillRect(rx, rockBandY + Math.floor(rSeed * 5), 4 + Math.floor(rSeed * 4), 2);
+          ctx.fillStyle = 'rgba(22, 7, 13, 0.55)';
+          ctx.fillRect(rx + 1, rockBandY + Math.floor(rSeed * 5) + 2, 4 + Math.floor(rSeed * 3), 2);
+        }
       }
 
       const roadTop = horizonY + Math.floor(roadHeight * 0.16);
       const roadBottom = height;
       const asphaltGrad = ctx.createLinearGradient(0, roadTop, 0, roadBottom);
-      asphaltGrad.addColorStop(0, '#3D2234');
-      asphaltGrad.addColorStop(0.45, '#291826');
-      asphaltGrad.addColorStop(1, '#1A0F19');
+      asphaltGrad.addColorStop(0, mapCfg.asphaltTop);
+      asphaltGrad.addColorStop(0.45, mapCfg.asphaltMid);
+      asphaltGrad.addColorStop(1, mapCfg.asphaltBot);
       ctx.fillStyle = asphaltGrad;
       ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
 
@@ -1533,21 +2403,25 @@
         const gx = Math.floor(i * grainSpacing - grainScroll);
         const gSeed = Math.abs(Math.sin(i * 7.19));
         const gy = roadTop + 6 + Math.floor(gSeed * Math.max(8, roadBottom - roadTop - 16));
-        ctx.fillStyle = 'rgba(255, 225, 195, 0.045)';
+        ctx.fillStyle = mapCfg.isWinter
+          ? 'rgba(225, 244, 255, 0.08)'
+          : 'rgba(255, 225, 195, 0.045)';
         ctx.fillRect(gx, gy, 10 + Math.floor(gSeed * 12), 1);
       }
 
-      const glareGrad = ctx.createRadialGradient(width * 0.70, roadTop + 12, 6, width * 0.70, roadTop + 22, width * 0.38);
-      glareGrad.addColorStop(0, 'rgba(255, 190, 90, 0.34)');
-      glareGrad.addColorStop(0.55, 'rgba(255, 95, 50, 0.14)');
-      glareGrad.addColorStop(1, 'rgba(41, 24, 38, 0)');
-      ctx.fillStyle = glareGrad;
-      ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
+      if (mapCfg.hasSun) {
+        const glareGrad = ctx.createRadialGradient(width * 0.70, roadTop + 12, 6, width * 0.70, roadTop + 22, width * 0.38);
+        glareGrad.addColorStop(0, 'rgba(255, 190, 90, 0.34)');
+        glareGrad.addColorStop(0.55, 'rgba(255, 95, 50, 0.14)');
+        glareGrad.addColorStop(1, 'rgba(41, 24, 38, 0)');
+        ctx.fillStyle = glareGrad;
+        ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
+      }
 
       const railY = roadTop - 4;
-      ctx.fillStyle = '#5C2C3D';
+      ctx.fillStyle = mapCfg.railColor;
       ctx.fillRect(0, railY, width, 3);
-      ctx.fillStyle = '#FF9E3B';
+      ctx.fillStyle = mapCfg.railTop;
       ctx.fillRect(0, railY, width, 1);
 
       const postSpacing = 36;
@@ -1555,16 +2429,34 @@
       const firstPost = Math.floor(postScroll / postSpacing) - 1;
       for (let i = firstPost; i < firstPost + Math.ceil(width / postSpacing) + 2; i++) {
         const px = Math.floor(i * postSpacing - postScroll);
-        ctx.fillStyle = '#381724';
+        ctx.fillStyle = mapCfg.isWinter ? '#23364A' : '#381724';
         ctx.fillRect(px, railY - 1, 3, 6);
-        ctx.fillStyle = '#FFD166';
+        ctx.fillStyle = mapCfg.isWinter ? '#E8F6FF' : '#FFD166';
         ctx.fillRect(px + 1, railY, 1, 2);
       }
 
-      ctx.fillStyle = 'rgba(255, 158, 59, 0.75)';
+      drawStreetLights(railY, roadTop, mapCfg);
+
+      ctx.fillStyle = mapCfg.shoulderLine;
       ctx.fillRect(0, roadTop + 2, width, 2);
       ctx.fillRect(0, roadBottom - 7, width, 2);
-      ctx.fillStyle = '#1A0810';
+
+      if (mapCfg.isWinter) {
+        const patchSpacing = 44;
+        const patchScroll = worldX * 1.25;
+        const firstPatch = Math.floor(patchScroll / patchSpacing) - 1;
+        for (let i = firstPatch; i < firstPatch + Math.ceil(width / patchSpacing) + 2; i++) {
+          const sx = Math.floor(i * patchSpacing - patchScroll);
+          const sSeed = Math.abs(Math.sin(i * 13.41));
+          ctx.fillStyle = mapCfg.id === 'snow_day'
+            ? 'rgba(255, 255, 255, 0.24)'
+            : 'rgba(206, 234, 255, 0.12)';
+          ctx.fillRect(sx, roadTop + 4, 14 + Math.floor(sSeed * 12), 2);
+          ctx.fillRect(sx + 8, roadBottom - 10, 12 + Math.floor(sSeed * 10), 2);
+        }
+      }
+
+      ctx.fillStyle = mapCfg.groundBot;
       ctx.fillRect(-20, roadBottom - 5, width + 40, 30);
 
       const dashY = roadTop + Math.floor((roadBottom - roadTop) * 0.48);
@@ -1573,7 +2465,7 @@
       const totalDash = dashW + dashGap;
       const dashScroll = worldX * 1.35;
       const firstDash = Math.floor(dashScroll / totalDash) - 1;
-      ctx.fillStyle = '#FFF3E0';
+      ctx.fillStyle = mapCfg.laneDash;
       for (let i = firstDash; i < firstDash + Math.ceil(width / totalDash) + 2; i++) {
         const dx = Math.floor(i * totalDash - dashScroll);
         ctx.fillRect(dx, dashY, dashW, 3);
@@ -1585,7 +2477,7 @@
       return { upperLaneY, lowerLaneY };
     }
 
-    function drawTrafficVehicle(t, laneY) {
+    function drawTrafficVehicle(t, laneY, mapCfg) {
       const x = Math.floor(t.x);
       const y = Math.floor(laneY - 19);
 
@@ -1595,17 +2487,19 @@
       ctx.fillStyle = 'rgba(10, 3, 7, 0.78)';
       ctx.fillRect(-46, 15, 92, 6);
 
-      const beam = ctx.createLinearGradient(42, 5, 112, 10);
-      beam.addColorStop(0, 'rgba(255, 244, 210, 0.34)');
-      beam.addColorStop(1, 'rgba(255, 244, 210, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(42, 4);
-      ctx.lineTo(112, 1);
-      ctx.lineTo(112, 13);
-      ctx.lineTo(42, 8);
-      ctx.closePath();
-      ctx.fill();
+      if (mapCfg.streetLightsOn || mapCfg.id === 'sunset') {
+        const beam = ctx.createLinearGradient(42, 5, 112, 10);
+        beam.addColorStop(0, 'rgba(255, 244, 210, 0.34)');
+        beam.addColorStop(1, 'rgba(255, 244, 210, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(42, 4);
+        ctx.lineTo(112, 1);
+        ctx.lineTo(112, 13);
+        ctx.lineTo(42, 8);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       const bodyGrad = ctx.createLinearGradient(0, -13, 0, 12);
       bodyGrad.addColorStop(0, t.palette.top);
@@ -1711,11 +2605,27 @@
       ctx.fillStyle = '#FFF6C8';
       ctx.fillRect(headX, 1, 4, 3);
 
+      if (mapCfg.isWinter) {
+        const sShift = Math.floor((t.dirtSeed || 0.5) * 6);
+        ctx.fillStyle = 'rgba(242, 249, 255, 0.88)';
+        if (t.bodyStyle === 'wagon') {
+          ctx.fillRect(-44 + sShift, -13, 18, 2);
+          ctx.fillRect(-14, -12, 14, 1);
+        } else {
+          ctx.fillRect(-20 + sShift, -12, 16, 2);
+          ctx.fillRect(15, -3, 8, 1);
+          ctx.fillRect(-37, -2, 7, 1);
+        }
+        ctx.fillStyle = 'rgba(222, 238, 252, 0.52)';
+        ctx.fillRect(-40, 8, 14, 1);
+        ctx.fillRect(10, 8, 18, 1);
+      }
+
       ctx.fillStyle = '#12080C';
       drawCircle(-26, 11, 9);
       drawCircle(26, 11, 9);
-      drawNpcWheel(-26, 11, 7, t.wheelAngle);
-      drawNpcWheel(26, 11, 7, t.wheelAngle);
+      drawNpcWheel(-26, 11, 7, t.wheelAngle, mapCfg.isWinter, (t.dirtSeed || 0.2) + 0.1);
+      drawNpcWheel(26, 11, 7, t.wheelAngle, mapCfg.isWinter, (t.dirtSeed || 0.2) + 0.7);
 
       ctx.restore();
     }
@@ -1744,17 +2654,43 @@
       ctx.restore();
     }
 
-    function drawRotatingWheels(cfg) {
-      cfg.wheels.forEach(wc => {
+    function drawTireSnowSpeckles(wx, wy, tireR, level, seedOffset) {
+      if (!level || level <= 0) return;
+      const speckCount = level === 2 ? 18 : 9;
+      const alpha = level === 2 ? 0.72 : 0.44;
+      ctx.save();
+      for (let s = 0; s < speckCount; s++) {
+        const a1 = Math.sin((s + 1) * 12.9898 + seedOffset * 78.233) * 43758.5453;
+        const f1 = a1 - Math.floor(a1);
+        const a2 = Math.sin((s + 1) * 39.346 + seedOffset * 19.173) * 24634.6345;
+        const f2 = a2 - Math.floor(a2);
+        const angle = f1 * Math.PI * 2;
+        const dist = tireR * (0.58 + f2 * 0.36);
+        const px = Math.round(wx + Math.cos(angle) * dist);
+        const py = Math.round(wy + Math.sin(angle) * dist);
+        const sz = (s % 3 === 0 && level === 2) ? 2 : 1;
+        ctx.fillStyle = s % 4 === 0
+          ? `rgba(214, 234, 250, ${(alpha * 0.85).toFixed(2)})`
+          : `rgba(248, 252, 255, ${alpha.toFixed(2)})`;
+        ctx.fillRect(px, py, sz, sz);
+      }
+      ctx.restore();
+    }
+
+    function drawRotatingWheels(cfg, isWinter) {
+      cfg.wheels.forEach((wc, idx) => {
         ctx.fillStyle = '#120408';
         drawCircle(wc.x, wc.y, wc.wheelR + 2);
         drawWheel(wc.x, wc.y, wc.wheelR, car.wheelAngle, cfg.rimColor);
+        if (isWinter && carDirtState.level > 0) {
+          drawTireSnowSpeckles(wc.x, wc.y, wc.wheelR, carDirtState.level, idx + 1.3);
+        }
       });
     }
 
-    function drawPlayerCar(roadY) {
+    function drawPlayerCar(roadY, mapCfg) {
       const cfg = CAR_SPRITE_CONFIG;
-      const carX = Math.floor(width * 0.28 + car.recoilOffsetX);
+      const carX = getPlayerScreenX();
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
       const carY = Math.round(roadY - 33 + smoothVibe);
       const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 250) / 100));
@@ -1799,14 +2735,15 @@
         ctx.fill();
       }
 
-      if (carSprite && carSprite.ready && carSprite.image) {
+      const activeSprite = getActivePlayerSprite();
+      if (activeSprite && activeSprite.ready && activeSprite.image) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
-          carSprite.image,
+          activeSprite.image,
           cfg.offsetX,
           cfg.offsetY,
           cfg.drawW,
-          carSprite.drawH
+          activeSprite.drawH
         );
       } else {
         drawFallbackBody(cfg);
@@ -1824,9 +2761,25 @@
         }
       }
 
-      drawRotatingWheels(cfg);
+      drawRotatingWheels(cfg, Boolean(mapCfg.snowAccumulation));
 
       ctx.restore();
+    }
+
+    function drawSnowfall(mapCfg) {
+      if (!mapCfg.isWinter || !mapCfg.snowfallCount) return;
+      const count = Math.min(snowFlakes.length, mapCfg.snowfallCount);
+      for (let i = 0; i < count; i++) {
+        const sf = snowFlakes[i];
+        const sx = Math.floor(sf.x * width);
+        const sy = Math.floor(sf.y * height);
+        const alpha = sf.layer === 2 ? 0.9 : (sf.layer === 1 ? 0.72 : 0.48);
+        ctx.fillStyle = mapCfg.id === 'snow_day'
+          ? `rgba(255, 255, 255, ${alpha.toFixed(2)})`
+          : `rgba(226, 244, 255, ${alpha.toFixed(2)})`;
+        const pxSize = Math.max(1, Math.round(sf.r));
+        ctx.fillRect(sx, sy, pxSize, pxSize);
+      }
     }
 
     function drawHighSpeedEffects() {
@@ -1930,7 +2883,7 @@
       ctx.restore();
     }
 
-    function drawNpcWheel(x, y, r, angle) {
+    function drawNpcWheel(x, y, r, angle, isWinter, seedOffset = 0.3) {
       const tireR = Math.max(4, r);
       const capR = Math.max(2, tireR - 1.5);
       ctx.fillStyle = '#140F14';
@@ -1949,6 +2902,9 @@
       ctx.fillStyle = '#383A3F';
       drawCircle(0, 0, 1.3);
       ctx.restore();
+      if (isWinter) {
+        drawTireSnowSpeckles(x, y, tireR, 1, seedOffset);
+      }
     }
 
     function update() {
@@ -2040,6 +2996,32 @@
 
       currentKmh = Math.min(350, Math.round(Math.abs(car.kmh)));
 
+      updateSnowDirtState();
+
+      const activeMap = getActiveMap();
+      if (activeMap.isWinter && activeMap.snowfallCount > 0) {
+        const count = Math.min(snowFlakes.length, activeMap.snowfallCount);
+        const speedNorm = Math.min(1, currentKmh / MAX_KMH);
+        const smoothBlend = Math.min(1, 6.5 * dt);
+        for (let i = 0; i < count; i++) {
+          const sf = snowFlakes[i];
+          const targetVy = sf.baseFall * (1 + speedNorm * 2.8 * sf.speedFactor);
+          const targetVx = Math.sin(time * (1.5 + sf.layer * 0.4) + sf.driftPhase) * (8 + sf.layer * 4)
+            - (car.velocity * (4.2 + sf.speedFactor * 7.5) + speedNorm * 38 * sf.speedFactor);
+          sf.currentVy += (targetVy - sf.currentVy) * smoothBlend;
+          sf.currentVx += (targetVx - sf.currentVx) * smoothBlend;
+
+          sf.y += (sf.currentVy * dt) / Math.max(1, height);
+          sf.x += (sf.currentVx * dt) / Math.max(1, width);
+          if (sf.y > 1.02) {
+            sf.y = -0.02;
+            sf.x = Math.random();
+          }
+          if (sf.x < -0.04) sf.x = 1.02;
+          if (sf.x > 1.04) sf.x = -0.02;
+        }
+      }
+
       if (currentKmh >= 250) {
         const boost = 0.04 + ((currentKmh - 250) / 100) * 0.05;
         speedLines.forEach(line => {
@@ -2057,7 +3039,7 @@
         spawnCooldown = 95 + Math.random() * 85;
       }
 
-      const playerX = Math.floor(width * 0.28 + car.recoilOffsetX);
+      const playerX = getPlayerScreenX();
 
       for (let i = trafficCars.length - 1; i >= 0; i--) {
         const t = trafficCars[i];
@@ -2131,7 +3113,8 @@
     }
 
     function render() {
-      ctx.fillStyle = '#1A0810';
+      const mapCfg = getActiveMap();
+      ctx.fillStyle = mapCfg.groundBot;
       ctx.fillRect(0, 0, width, height);
 
       const laneOffset = car.lanePos - 0.5;
@@ -2150,31 +3133,32 @@
 
       const padX = Math.ceil(width * 0.12);
       const padY = Math.ceil(height * 0.12);
-      ctx.fillStyle = '#4A1228';
+      ctx.fillStyle = mapCfg.overscanFill;
       ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
 
       const horizonY = Math.floor(height * 0.55);
-      const { sunX } = drawSkyAndSun(horizonY);
-      drawMountains(horizonY, sunX);
-      drawForest(horizonY);
-      const { upperLaneY, lowerLaneY } = drawRoad(horizonY);
+      const { sunX } = drawSkyAndSun(horizonY, mapCfg);
+      drawMountains(horizonY, sunX, mapCfg);
+      drawForest(horizonY, mapCfg);
+      const { upperLaneY, lowerLaneY } = drawRoad(horizonY, mapCfg);
 
       const playerY = upperLaneY + (lowerLaneY - upperLaneY) * car.lanePos;
 
       const renderQueue = [];
       trafficCars.forEach(t => {
         const ty = upperLaneY + (lowerLaneY - upperLaneY) * t.lanePos;
-        renderQueue.push({ y: ty, draw: () => drawTrafficVehicle(t, ty) });
+        renderQueue.push({ y: ty, draw: () => drawTrafficVehicle(t, ty, mapCfg) });
       });
-      renderQueue.push({ y: playerY, draw: () => drawPlayerCar(playerY) });
+      renderQueue.push({ y: playerY, draw: () => drawPlayerCar(playerY, mapCfg) });
 
       renderQueue.sort((a, b) => a.y - b.y);
       renderQueue.forEach(item => item.draw());
 
+      drawSnowfall(mapCfg);
       drawHighSpeedEffects();
 
       if (hornPulseTime > 0) {
-        const px = Math.floor(width * 0.28 + car.recoilOffsetX) + 52;
+        const px = getPlayerScreenX() + 52;
         const py = Math.round((upperLaneY + (lowerLaneY - upperLaneY) * car.lanePos) - 18);
         const radius = Math.floor((0.55 - hornPulseTime) * 42) + 8;
         ctx.strokeStyle = `rgba(255, 209, 102, ${Math.min(1, hornPulseTime * 1.6)})`;
