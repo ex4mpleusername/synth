@@ -436,8 +436,6 @@
 
   <canvas id="gameCanvas"></canvas>
 
-
-
   <div class="touch-controls hidden" id="touchControls">
     <div class="touch-cluster">
       <button class="touch-btn" id="btnLeft">
@@ -596,7 +594,6 @@
     }
     resize();
 
-    // --- КОНФИГ PNG-СПРАЙТА БЕЗ ФОНА И КОЛЁС ДЛЯ LEXUS LC 500 ---
     const CAR_SPRITE_CONFIG = {
       src: 'lexuslc500.png',
       drawW: 124,
@@ -637,7 +634,6 @@
       carToggleBtn.classList.add('active');
     });
 
-    // --- ПОЛНОЭКРАННЫЙ РЕЖИМ ---
     let pseudoFullscreen = false;
 
     function isIOSDevice() {
@@ -711,7 +707,6 @@
       resize();
     });
 
-    // Сохранение и выбор платформы
     const PLATFORM_STORAGE_KEY = 'synth_drive_platform_v1';
     let currentPlatform = localStorage.getItem(PLATFORM_STORAGE_KEY);
 
@@ -762,7 +757,6 @@
       applyPlatform(currentPlatform === 'pc' ? 'mobile' : 'pc');
     });
 
-    // --- АУДИО СИСТЕМА ---
     let audioCtx = null;
     let engineOsc1 = null;
     let engineOsc2 = null;
@@ -819,7 +813,6 @@
       }
     });
 
-    // Живая синтезаторная аранжировка с чередованием прогрессий, арпеджио и перкуссии (64 шага = 4 такта)
     const MUSIC_STEPS = 64;
     const bassProgA = [
       55, 55, 110, 55, 55, 55, 110, 65.41,
@@ -899,7 +892,6 @@
       const bassArr = isBridge ? bassProgB : bassProgA;
       const arpArr = isBridge ? arpNotesB : arpNotesA;
 
-      // 1. Пульсирующий бас (sawtooth + lowpass фильтр)
       const bassOsc = audioCtx.createOscillator();
       const bassFilter = audioCtx.createBiquadFilter();
       const bassGain = audioCtx.createGain();
@@ -915,7 +907,6 @@
       bassOsc.start(now);
       bassOsc.stop(now + 0.17);
 
-      // 2. Арпеджио
       const arpFreq = arpArr[stepInBar];
       if (arpFreq > 0) {
         const arpOsc = audioCtx.createOscillator();
@@ -930,7 +921,6 @@
         arpOsc.stop(now + 0.14);
       }
 
-      // 3. Мелодия лида во 2-м и 4-м тактах (или с 8-го шага)
       const phrase = bar === 3 ? melodyPhrase2 : melodyPhrase1;
       const leadFreq = (bar >= 1 || stepInBar >= 8) ? phrase[stepInBar] : 0;
       if (leadFreq > 0) {
@@ -946,7 +936,6 @@
         leadOsc.stop(now + 0.20);
       }
 
-      // 4. Ударные: бочка на сильные доли и хай-хэт на слабые
       if (stepInBar % 4 === 0 || (isBridge && stepInBar === 10)) {
         playKick(now, 0.12);
       }
@@ -1007,7 +996,6 @@
     function playShiftSound() {
       if (!audioCtx || !soundEnabled || audioCtx.state === 'suspended') return;
       const now = audioCtx.currentTime;
-      // Короткий механический «хлопок/щелчок» коробки передач + сброс оборотов
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sawtooth';
@@ -1050,7 +1038,6 @@
       const shiftDrop = isShifting ? 0.68 : 1.0;
       const loadBoost = input.right ? 1.12 : (input.left ? 0.85 : 1.0);
       const baseFreq = (46 + absRatio * 84 + gearProgress * 44) * shiftDrop * loadBoost;
-      // Ещё в 2 раза громче прошлой версии (было ~0.20..0.40 => стало ~0.40..0.80)
       const activeFloor = soundEnabled ? (input.right ? 0.42 : 0.24) : 0.0;
       const targetGain = absRatio > 0.008
         ? Math.min(0.88, (0.40 + absRatio * 0.40) * (isShifting ? 0.62 : 1.0))
@@ -1060,7 +1047,6 @@
       engineGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.035);
     }
 
-    // --- УПРАВЛЕНИЕ ---
     const input = { left: false, right: false };
     let hornPulseTime = 0;
     let hornCooldown = 0;
@@ -1077,7 +1063,6 @@
       const playerX = Math.floor(width * 0.28);
       const playerLane = Math.round(car.lanePos);
       trafficCars.forEach(t => {
-        // Сигналим машинам впереди или рядом в текущей полосе
         if (t.lane === playerLane && t.x > playerX - 40 && t.x < playerX + 340) {
           t.targetLane = playerLane === 0 ? 1 : 0;
           t.yielding = true;
@@ -1191,7 +1176,6 @@
       bindTapButton(btnHorn, triggerHorn);
     }
 
-    // --- СОСТОЯНИЕ АВТОМОБИЛЯ И МИРА ---
     const MAX_KMH = 350;
     const GEAR_THRESHOLDS = [0, 58, 112, 168, 225, 285, 351];
     const car = {
@@ -1223,16 +1207,12 @@
 
     function getAccelRateKmhPerSec(kmh) {
       if (kmh < 100) {
-        // 0 -> 100 км/ч за ~2.50 с => 40 км/ч/с
         return 40.0;
       } else if (kmh < 200) {
-        // 100 -> 200 км/ч за ~3.85 с (диапазон 3.5–4.2 с) => ~26.0 км/ч/с
         return 26.0;
       } else if (kmh < 300) {
-        // 200 -> 300 км/ч за ~6.25 с (диапазон 5.5–7.0 с) => ~16.0 км/ч/с
         return 16.0;
       } else {
-        // 300 -> 350 км/ч за ~5.90 с (диапазон 5.0–6.8 с) => ~8.47 км/ч/с
         return 8.47;
       }
     }
@@ -1288,34 +1268,70 @@
       });
     }
 
-    const clouds = Array.from({ length: 6 }, (_, i) => ({
-      x: i * 0.22,
-      y: 0.12 + (i % 3) * 0.06,
-      w: 58 + (i % 4) * 20,
-      speed: 0.03 + (i % 3) * 0.015
+    const clouds = Array.from({ length: 8 }, (_, i) => ({
+      x: i * 0.16,
+      y: 0.10 + (i % 4) * 0.055,
+      w: 48 + (i % 4) * 22,
+      speed: 0.025 + (i % 3) * 0.014,
+      warmth: i % 2 === 0
+    }));
+
+    const skyStars = Array.from({ length: 34 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 37) % 42) / 100,
+      size: i % 5 === 0 ? 2 : 1,
+      phase: i * 1.15
     }));
 
     function drawSkyAndSun(horizonY) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0.0, '#4A1228');
-      skyGrad.addColorStop(0.28, '#9E2A2B');
-      skyGrad.addColorStop(0.58, '#E05A2B');
-      skyGrad.addColorStop(0.84, '#FF9E3B');
-      skyGrad.addColorStop(1.0, '#FFD97D');
+      skyGrad.addColorStop(0.0, '#2B0A1B');
+      skyGrad.addColorStop(0.24, '#6E182B');
+      skyGrad.addColorStop(0.52, '#C84628');
+      skyGrad.addColorStop(0.80, '#FF8E36');
+      skyGrad.addColorStop(1.0, '#FFD678');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, horizonY);
+
+      skyStars.forEach(st => {
+        const sx = Math.floor(st.x * width);
+        const sy = Math.floor(st.y * horizonY);
+        const twinkle = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.phase));
+        ctx.fillStyle = `rgba(255, 235, 200, ${twinkle.toFixed(2)})`;
+        ctx.fillRect(sx, sy, st.size, st.size);
+      });
+
+      for (let b = 0; b < 5; b++) {
+        const bandY = Math.floor(horizonY * (0.48 + b * 0.10));
+        ctx.fillStyle = b % 2 === 0
+          ? 'rgba(255, 178, 92, 0.08)'
+          : 'rgba(120, 24, 42, 0.10)';
+        ctx.fillRect(0, bandY, width, 2);
+      }
 
       const sunX = Math.floor(width * 0.70);
       const sunY = Math.floor(horizonY * 0.40);
       const sunRadius = Math.max(24, Math.floor(Math.min(width, height) * 0.12));
 
-      const glowGrad = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.3, sunX, sunY, sunRadius * 4.5);
-      glowGrad.addColorStop(0, 'rgba(255, 244, 180, 0.75)');
-      glowGrad.addColorStop(0.35, 'rgba(255, 145, 56, 0.38)');
-      glowGrad.addColorStop(0.7, 'rgba(224, 58, 43, 0.14)');
+      const glowGrad = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.3, sunX, sunY, sunRadius * 4.8);
+      glowGrad.addColorStop(0, 'rgba(255, 246, 195, 0.82)');
+      glowGrad.addColorStop(0.32, 'rgba(255, 148, 56, 0.42)');
+      glowGrad.addColorStop(0.68, 'rgba(224, 58, 43, 0.16)');
       glowGrad.addColorStop(1, 'rgba(74, 18, 40, 0)');
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, width, horizonY);
+
+      ctx.save();
+      for (let r = -3; r <= 3; r++) {
+        const angle = r * 0.14;
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.09)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sunX, sunY);
+        ctx.lineTo(sunX + Math.sin(angle) * width * 0.75, sunY - Math.cos(angle) * horizonY * 0.85);
+        ctx.stroke();
+      }
+      ctx.restore();
 
       const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
       sunGrad.addColorStop(0, '#FFFDF0');
@@ -1328,20 +1344,21 @@
       ctx.fill();
 
       ctx.fillStyle = '#E86A2C';
-      for (let i = 1; i <= 3; i++) {
-        const stripeY = sunY + sunRadius * (0.42 + i * 0.15);
-        const stripeH = Math.max(1, Math.floor(i * 0.7));
+      for (let i = 1; i <= 4; i++) {
+        const stripeY = sunY + sunRadius * (0.35 + i * 0.14);
+        const stripeH = Math.max(1, Math.floor(i * 0.65));
         ctx.fillRect(sunX - sunRadius, Math.floor(stripeY), sunRadius * 2, stripeH);
       }
       ctx.restore();
 
       clouds.forEach(c => {
-        const cx = Math.floor(((c.x * width + time * c.speed * 20) % (width + 120)) - 60);
+        const cx = Math.floor(((c.x * width + time * c.speed * 20) % (width + 140)) - 70);
         const cy = Math.floor(c.y * horizonY);
-        ctx.fillStyle = 'rgba(138, 34, 42, 0.55)';
+        ctx.fillStyle = c.warmth ? 'rgba(155, 38, 46, 0.62)' : 'rgba(92, 22, 38, 0.58)';
         ctx.fillRect(cx, cy, c.w, 6);
         ctx.fillRect(cx + 8, cy - 4, c.w - 16, 5);
-        ctx.fillStyle = 'rgba(255, 214, 102, 0.75)';
+        ctx.fillRect(cx + 16, cy - 7, Math.max(10, c.w - 32), 3);
+        ctx.fillStyle = 'rgba(255, 214, 102, 0.78)';
         ctx.fillRect(cx + 2, cy + 5, c.w - 4, 2);
       });
 
@@ -1349,7 +1366,26 @@
     }
 
     function drawMountains(horizonY, sunX) {
-      const segmentW = 24;
+      const farSegW = 34;
+      const farParallax = worldX * 0.04;
+      const farStart = Math.floor(farParallax / farSegW) - 2;
+      const farCount = Math.ceil(width / farSegW) + 5;
+      for (let i = farStart; i < farStart + farCount; i++) {
+        const x0 = Math.floor(i * farSegW - farParallax);
+        const x1 = x0 + farSegW;
+        const h0 = 30 + Math.abs(Math.sin(i * 0.31) * 28 + Math.cos(i * 0.67) * 14);
+        const h1 = 30 + Math.abs(Math.sin((i + 1) * 0.31) * 28 + Math.cos((i + 1) * 0.67) * 14);
+        ctx.beginPath();
+        ctx.moveTo(x0, horizonY);
+        ctx.lineTo(x0, Math.floor(horizonY - h0));
+        ctx.lineTo(x1, Math.floor(horizonY - h1));
+        ctx.lineTo(x1, horizonY);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(116, 36, 56, 0.58)';
+        ctx.fill();
+      }
+
+      const segmentW = 22;
       const parallax = worldX * 0.08;
       const startIdx = Math.floor(parallax / segmentW) - 2;
       const count = Math.ceil(width / segmentW) + 5;
@@ -1357,14 +1393,15 @@
       for (let i = startIdx; i < startIdx + count; i++) {
         const x0 = Math.floor(i * segmentW - parallax);
         const x1 = x0 + segmentW;
-        const h0 = 42 + Math.abs(Math.sin(i * 0.45) * 44 + Math.cos(i * 0.9) * 20);
-        const h1 = 42 + Math.abs(Math.sin((i + 1) * 0.45) * 44 + Math.cos((i + 1) * 0.9) * 20);
+        const h0 = 44 + Math.abs(Math.sin(i * 0.45) * 44 + Math.cos(i * 0.9) * 20);
+        const h1 = 44 + Math.abs(Math.sin((i + 1) * 0.45) * 44 + Math.cos((i + 1) * 0.9) * 20);
         const peakX = h0 > h1 ? x0 : x1;
         const peakY = Math.floor(horizonY - Math.max(h0, h1));
 
         const mtnGrad = ctx.createLinearGradient(0, peakY, 0, horizonY);
         mtnGrad.addColorStop(0, '#7A2634');
-        mtnGrad.addColorStop(1, '#33101D');
+        mtnGrad.addColorStop(0.65, '#4C1726');
+        mtnGrad.addColorStop(1, '#290B16');
         ctx.beginPath();
         ctx.moveTo(x0, horizonY);
         ctx.lineTo(x0, Math.floor(horizonY - h0));
@@ -1380,8 +1417,15 @@
         ctx.lineTo(x1, Math.floor(horizonY - h1));
         ctx.lineTo((x0 + x1) / 2 + sunSide * 8, horizonY);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(255, 166, 77, 0.32)';
+        ctx.fillStyle = 'rgba(255, 166, 77, 0.34)';
         ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 206, 125, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0, Math.floor(horizonY - h0));
+        ctx.lineTo(x1, Math.floor(horizonY - h1));
+        ctx.stroke();
 
         const snowLine = 20;
         if (h0 > 62 || h1 > 62) {
@@ -1403,8 +1447,9 @@
     }
 
     function drawForest(horizonY) {
-      drawTreeLayer(horizonY + 2, 0.22, 16, 26, '#4A1826', '#6E2532', '#2B0D16');
-      drawTreeLayer(horizonY + 8, 0.42, 12, 34, '#2E0F19', '#4A1A26', '#1C080E');
+      drawTreeLayer(horizonY + 1, 0.14, 14, 16, '#5C1E2E', '#7E2E3B', '#34101B');
+      drawTreeLayer(horizonY + 3, 0.24, 15, 27, '#4A1826', '#6E2532', '#2B0D16');
+      drawTreeLayer(horizonY + 8, 0.42, 12, 35, '#2E0F19', '#4A1A26', '#1C080E');
     }
 
     function drawTreeLayer(groundY, parallaxFactor, spacing, maxH, darkColor, highlightColor, trunkColor) {
@@ -1459,6 +1504,19 @@
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, horizonY, width, roadHeight);
 
+      const roadsideSpacing = 28;
+      const roadsideScroll = worldX * 0.72;
+      const firstRock = Math.floor(roadsideScroll / roadsideSpacing) - 1;
+      const rockBandY = horizonY + Math.floor(roadHeight * 0.08);
+      for (let i = firstRock; i < firstRock + Math.ceil(width / roadsideSpacing) + 2; i++) {
+        const rx = Math.floor(i * roadsideSpacing - roadsideScroll);
+        const rSeed = Math.abs(Math.cos(i * 11.73));
+        ctx.fillStyle = 'rgba(255, 158, 59, 0.16)';
+        ctx.fillRect(rx, rockBandY + Math.floor(rSeed * 5), 4 + Math.floor(rSeed * 4), 2);
+        ctx.fillStyle = 'rgba(22, 7, 13, 0.55)';
+        ctx.fillRect(rx + 1, rockBandY + Math.floor(rSeed * 5) + 2, 4 + Math.floor(rSeed * 3), 2);
+      }
+
       const roadTop = horizonY + Math.floor(roadHeight * 0.16);
       const roadBottom = height;
       const asphaltGrad = ctx.createLinearGradient(0, roadTop, 0, roadBottom);
@@ -1467,6 +1525,17 @@
       asphaltGrad.addColorStop(1, '#1A0F19');
       ctx.fillStyle = asphaltGrad;
       ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
+
+      const grainSpacing = 22;
+      const grainScroll = worldX * 1.15;
+      const firstGrain = Math.floor(grainScroll / grainSpacing) - 1;
+      for (let i = firstGrain; i < firstGrain + Math.ceil(width / grainSpacing) + 2; i++) {
+        const gx = Math.floor(i * grainSpacing - grainScroll);
+        const gSeed = Math.abs(Math.sin(i * 7.19));
+        const gy = roadTop + 6 + Math.floor(gSeed * Math.max(8, roadBottom - roadTop - 16));
+        ctx.fillStyle = 'rgba(255, 225, 195, 0.045)';
+        ctx.fillRect(gx, gy, 10 + Math.floor(gSeed * 12), 1);
+      }
 
       const glareGrad = ctx.createRadialGradient(width * 0.70, roadTop + 12, 6, width * 0.70, roadTop + 22, width * 0.38);
       glareGrad.addColorStop(0, 'rgba(255, 190, 90, 0.34)');
@@ -1523,11 +1592,9 @@
       ctx.save();
       ctx.translate(x, y);
 
-      // Контактная тень под кузовом
       ctx.fillStyle = 'rgba(10, 3, 7, 0.78)';
       ctx.fillRect(-46, 15, 92, 6);
 
-      // Мягкий пучок света фар впереди
       const beam = ctx.createLinearGradient(42, 5, 112, 10);
       beam.addColorStop(0, 'rgba(255, 244, 210, 0.34)');
       beam.addColorStop(1, 'rgba(255, 244, 210, 0)');
@@ -1545,7 +1612,6 @@
       bodyGrad.addColorStop(0.55, t.palette.mid);
       bodyGrad.addColorStop(1, t.palette.dark);
 
-      // Силуэт кузова и бамперы
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       if (t.bodyStyle === 'hatch') {
@@ -1587,17 +1653,14 @@
       ctx.closePath();
       ctx.fill();
 
-      // Тёмный нижний сплиттер / порог
       ctx.fillStyle = '#180B12';
       ctx.fillRect(-44, 9, 88, 2);
 
-      // Боковой молдинг и блик на поясной линии
       ctx.fillStyle = t.palette.top;
       ctx.fillRect(-38, -1, 74, 1);
       ctx.fillStyle = t.palette.dark;
       ctx.fillRect(-38, 2, 74, 1);
 
-      // Остекление с градиентом и бликом
       const glassGrad = ctx.createLinearGradient(0, -11, 0, -1);
       glassGrad.addColorStop(0, t.palette.glass);
       glassGrad.addColorStop(1, '#0A0E14');
@@ -1622,7 +1685,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Стеклянный блик
       ctx.fillStyle = 'rgba(255, 248, 230, 0.22)';
       ctx.beginPath();
       ctx.moveTo(-14, -8);
@@ -1632,13 +1694,11 @@
       ctx.closePath();
       ctx.fill();
 
-      // Средняя стойка крыши и боковое зеркало
       ctx.fillStyle = t.palette.dark;
       ctx.fillRect(-5, -9, 2, 7);
       ctx.fillStyle = t.palette.mid;
       ctx.fillRect(14, -2, 4, 2);
 
-      // Задний фонарь + мягкое красное свечение
       const tailX = t.bodyStyle === 'wagon' ? -48 : -46;
       ctx.fillStyle = 'rgba(255, 45, 45, 0.28)';
       ctx.fillRect(tailX - 4, 0, 7, 7);
@@ -1647,12 +1707,10 @@
       ctx.fillStyle = '#FF8A80';
       ctx.fillRect(tailX, 1, 2, 1);
 
-      // Передняя фара
       const headX = t.bodyStyle === 'wagon' ? 43 : 41;
       ctx.fillStyle = '#FFF6C8';
       ctx.fillRect(headX, 1, 4, 3);
 
-      // Колёсные арки и колёса
       ctx.fillStyle = '#12080C';
       drawCircle(-26, 11, 9);
       drawCircle(26, 11, 9);
@@ -1702,6 +1760,18 @@
       const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 250) / 100));
 
       ctx.save();
+      ctx.translate(carX - 4, Math.round(roadY + 11));
+      ctx.fillStyle = 'rgba(10, 3, 7, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 0, 62, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(8, 2, 6, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 50, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
       ctx.translate(carX, carY);
 
       ctx.rotate(car.pitch);
@@ -1742,7 +1812,6 @@
         drawFallbackBody(cfg);
       }
 
-      // Свет от задних фар — только когда фары включены (или при торможении), сдвинут чуть ниже и вправо внутрь габарита
       const isBrakingOrReverse = input.left || car.velocity < -0.1;
       if (headlightsEnabled || isBrakingOrReverse) {
         const tailAlpha = isBrakingOrReverse ? 0.62 : (headlightsEnabled ? 0.28 : 0);
@@ -1795,22 +1864,18 @@
       ctx.fill();
     }
 
-    // Двухцветный 5-спицевый диск в стиле LC 500: тёмные окна/карманы + полированные спицы/обод + центральный колпачок
     function drawWheel(x, y, r, angle, rimColor = '#D8DEE6') {
       const tireR = Math.max(4, r);
       const outerLipR = Math.max(2.5, tireR - 1.5);
       const innerBarrelR = Math.max(1.8, outerLipR - 1.4);
       const hubR = Math.max(1.5, tireR * 0.32);
 
-      // Покрышка
       ctx.fillStyle = '#140F14';
       drawCircle(x, y, tireR);
 
-      // Внешний полированный обод
       ctx.fillStyle = rimColor;
       drawCircle(x, y, outerLipR);
 
-      // Тёмный внутренний обод/карманы между спицами
       ctx.fillStyle = '#1B191E';
       drawCircle(x, y, innerBarrelR);
 
@@ -1823,7 +1888,6 @@
         const baseAngle = (i * Math.PI * 2) / spokes;
         const spread = 0.24;
 
-        // Тёмный карман с внешней стороны раздвоенной спицы
         ctx.fillStyle = '#151318';
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -1832,7 +1896,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Светлая полированная спица (двойной лепесток к ободу)
         ctx.fillStyle = rimColor;
         ctx.beginPath();
         ctx.moveTo(Math.cos(baseAngle - 0.14) * hubR, Math.sin(baseAngle - 0.14) * hubR);
@@ -1845,7 +1908,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Тонкий блик по центру спицы
         ctx.strokeStyle = '#FFF7E8';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
@@ -1854,7 +1916,6 @@
         ctx.stroke();
       }
 
-      // Центральный тёмный колпачок с серебристым кольцом
       ctx.fillStyle = '#1B181E';
       drawCircle(0, 0, hubR);
       ctx.strokeStyle = rimColor;
@@ -1906,7 +1967,6 @@
         hornCooldown = Math.max(0, hornCooldown - dt);
       }
 
-      // Определяем передачу по скорости (с гистерезисом на понижение, чтобы не дёргалось на пороге)
       let upshiftGear = 1;
       for (let g = 1; g < GEAR_THRESHOLDS.length - 1; g++) {
         if (car.kmh >= GEAR_THRESHOLDS[g]) upshiftGear = g + 1;
@@ -1929,7 +1989,6 @@
 
       let targetPitch = 0;
       if (isShifting) {
-        // Лёгкое притормаживание при переключении передачи + клевок вперёд
         car.kmh = Math.max(0, car.kmh - 3.5 * dt);
         targetPitch = 0.012;
       } else if (input.right) {
@@ -1948,7 +2007,6 @@
           car.kmh = Math.max(car.maxReverseKmh, car.kmh - 45 * dt);
         }
       } else {
-        // Ослабленное торможение двигателем: машина плавно катится по инерции
         if (car.kmh > 0) {
           const engineBrakeRate = 1.4 + (car.kmh / car.maxKmh) * 2.2;
           car.kmh = Math.max(0, car.kmh - engineBrakeRate * dt);
@@ -2022,7 +2080,6 @@
           const isRearHit = !isSideManeuver && t.x <= playerX + 12;
 
           if (isSideManeuver) {
-            // Боковое столкновение: замедляем до 120 км/ч и отбрасываем назад в исходную полосу
             car.kmh = Math.min(car.kmh, 120);
             car.velocity = (car.kmh / car.maxKmh) * car.maxForward;
             car.targetLane = car.originLane;
@@ -2030,7 +2087,6 @@
             t.speed = Math.max(2.5, t.speed * 0.85);
             showToast('БОКОВОЙ УДАР! 120 КМ/Ч');
           } else if (isRearHit) {
-            // Удар в заднюю часть: оба замедляются, игрок остаётся на текущей позиции
             const slowKmh = Math.max(0, Math.min(car.kmh, Math.max(45, car.kmh * 0.72)));
             car.kmh = slowKmh;
             car.velocity = (car.kmh / car.maxKmh) * car.maxForward;
@@ -2040,7 +2096,6 @@
             }
             showToast('УДАР СЗАДИ!');
           } else {
-            // Фронтальное/попутное столкновение в своей полосе без бокового манёвра
             const impactVelocity = Math.max(2.0, t.speed * 0.65);
             car.velocity = impactVelocity;
             car.kmh = Math.min(car.kmh, (impactVelocity / car.maxForward) * car.maxKmh);
@@ -2076,11 +2131,9 @@
     }
 
     function render() {
-      // Заливаем фон базовым цветом сразу, чтобы при сдвиге/наклоне камеры не появлялись пустые/чёрные края
       ctx.fillStyle = '#1A0810';
       ctx.fillRect(0, 0, width, height);
 
-      // Плавный сдвиг и лёгкий наклон камеры с запасом масштаба (overscan), чтобы края холста никогда не оголялись
       const laneOffset = car.lanePos - 0.5;
       const camOffsetY = laneOffset * 6;
       const camOffsetX = -laneOffset * 4;
@@ -2095,7 +2148,6 @@
       ctx.scale(overscanScale, overscanScale);
       ctx.translate(-width * 0.5, -height * 0.5);
 
-      // Расширенная заливка неба и земли за пределами [0..width] x [0..height] на случай наклона
       const padX = Math.ceil(width * 0.12);
       const padY = Math.ceil(height * 0.12);
       ctx.fillStyle = '#4A1228';
