@@ -88,6 +88,12 @@
       font-size: 14px;
       color: var(--text-main);
       text-shadow: 2px 2px 0 #12040B;
+      transition: color 0.12s steps(2);
+    }
+
+    .stat-value.hyper {
+      color: #FF5E3A;
+      text-shadow: 2px 2px 0 #12040B, 0 0 8px rgba(255, 123, 41, 0.8);
     }
 
     .hud-controls {
@@ -143,7 +149,7 @@
 
     .modal-card {
       padding: 26px 24px;
-      max-width: 490px;
+      max-width: 500px;
       width: 100%;
       text-align: center;
       position: relative;
@@ -228,7 +234,7 @@
       padding: 8px 12px;
       font-size: 10px;
       cursor: pointer;
-      min-width: 84px;
+      min-width: 96px;
       text-align: center;
     }
 
@@ -393,7 +399,7 @@
 
   <!-- Подсказка для ПК -->
   <div class="pc-hint pixel-box hidden" id="pcHint">
-    Газ/Тормоз: <span class="key-badge">A</span>/<span class="key-badge">D</span> &nbsp;|&nbsp; Полоса: <span class="key-badge">W</span> Вверх (правая) / <span class="key-badge">S</span> Вниз (левая)
+    Газ/Тормоз: <span class="key-badge">A</span>/<span class="key-badge">D</span> &nbsp;|&nbsp; Полоса: <span class="key-badge">W</span>/<span class="key-badge">S</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span>
   </div>
 
   <!-- Сенсорные кнопки для смартфона -->
@@ -444,6 +450,10 @@
       <div class="modal-title">НАСТРОЙКИ</div>
       <div class="settings-list">
         <div class="setting-row">
+          <span>Полный экран</span>
+          <button class="toggle-btn" id="fullscreenToggle">ВЫКЛ</button>
+        </div>
+        <div class="setting-row">
           <span>Звук двигателя</span>
           <button class="toggle-btn" id="soundToggle">ВЫКЛ</button>
         </div>
@@ -473,6 +483,7 @@
     const settingsModal = document.getElementById('settingsModal');
     const touchControls = document.getElementById('touchControls');
     const pcHint = document.getElementById('pcHint');
+    const fullscreenToggle = document.getElementById('fullscreenToggle');
     const soundToggle = document.getElementById('soundToggle');
     const musicToggle = document.getElementById('musicToggle');
     const platformToggleBtn = document.getElementById('platformToggleBtn');
@@ -483,13 +494,66 @@
     let height = 0;
 
     function resize() {
-      width = Math.floor(window.innerWidth / PIXEL_SCALE);
-      height = Math.floor(window.innerHeight / PIXEL_SCALE);
+      width = Math.max(1, Math.floor(window.innerWidth / PIXEL_SCALE));
+      height = Math.max(1, Math.floor(window.innerHeight / PIXEL_SCALE));
       canvas.width = width;
       canvas.height = height;
     }
     window.addEventListener('resize', resize);
     resize();
+
+    // --- ПОЛНОЭКРАННЫЙ РЕЖИМ ---
+    function isFullscreenActive() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement
+      );
+    }
+
+    function syncFullscreenButton() {
+      const active = isFullscreenActive();
+      fullscreenToggle.textContent = active ? 'ВКЛ' : 'ВЫКЛ';
+      fullscreenToggle.classList.toggle('active', active);
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!isFullscreenActive()) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) {
+            await el.requestFullscreen();
+          } else if (el.webkitRequestFullscreen) {
+            await el.webkitRequestFullscreen();
+          } else if (el.msRequestFullscreen) {
+            await el.msRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          } else if (document.msExitFullscreen) {
+            await document.msExitFullscreen();
+          }
+        }
+      } catch (err) {
+        // Игнорируем отказ браузера, если полноэкранный режим заблокирован политикой
+      } finally {
+        syncFullscreenButton();
+        setTimeout(resize, 60);
+      }
+    }
+
+    fullscreenToggle.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+      syncFullscreenButton();
+      resize();
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      syncFullscreenButton();
+      resize();
+    });
 
     // Сохранение и выбор платформы
     const STORAGE_KEY = 'lexus_lc500_platform';
@@ -527,6 +591,7 @@
 
     // Открытие и закрытие настроек
     document.getElementById('settingsOpenBtn').addEventListener('click', () => {
+      syncFullscreenButton();
       settingsModal.classList.remove('hidden');
     });
     document.getElementById('settingsCloseBtn').addEventListener('click', () => {
@@ -551,7 +616,6 @@
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContext();
 
-      // Двигатель
       engineOsc1 = audioCtx.createOscillator();
       engineOsc2 = audioCtx.createOscillator();
       const filter = audioCtx.createBiquadFilter();
@@ -571,7 +635,6 @@
       engineOsc2.start();
     }
 
-    // Ретро-арпеджио и басовая линия на Web Audio
     const bassNotes = [110, 110, 130.81, 130.81, 87.31, 87.31, 98.00, 98.00];
     const leadNotes = [440, 523.25, 659.25, 523.25, 392.00, 493.88, 587.33, 659.25,
                        349.23, 440, 523.25, 659.25, 392.00, 493.88, 587.33, 783.99];
@@ -582,7 +645,6 @@
 
       const now = audioCtx.currentTime;
 
-      // Бас
       const bassOsc = audioCtx.createOscillator();
       const bassGain = audioCtx.createGain();
       bassOsc.type = 'triangle';
@@ -594,7 +656,6 @@
       bassOsc.start(now);
       bassOsc.stop(now + 0.23);
 
-      // Мелодия
       const leadOsc = audioCtx.createOscillator();
       const leadGain = audioCtx.createGain();
       leadOsc.type = 'square';
@@ -670,18 +731,21 @@
     const input = { left: false, right: false };
 
     function changeLane(dir) {
-      // dir = -1 (вверх / правая полоса), dir = 1 (вниз / левая полоса)
       car.targetLane = Math.max(0, Math.min(1, car.targetLane + dir));
     }
 
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF' && !e.repeat) {
+        toggleFullscreen();
+        return;
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
       if ((e.code === 'KeyW' || e.code === 'ArrowUp') && !e.repeat) {
-        changeLane(-1); // Вверх -> правая (дальняя) полоса
+        changeLane(-1);
       }
       if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !e.repeat) {
-        changeLane(1);  // Вниз -> левая (ближняя) полоса
+        changeLane(1);
       }
     });
 
@@ -734,7 +798,6 @@
     bindTapButton(btnDown, () => changeLane(1));
 
     // --- СОСТОЯНИЕ АВТОМОБИЛЯ И МИРА ---
-    // Максимальная скорость: 19.45 * 18 = 350 км/ч
     const car = {
       velocity: 0,
       maxForward: 19.45,
@@ -742,17 +805,27 @@
       accel: 0.21,
       friction: 0.975,
       wheelAngle: 0,
-      lanePos: 1,     // 0 = верхняя (правая) полоса, 1 = нижняя (левая) полоса
+      lanePos: 1,
       targetLane: 1,
-      pitch: 0,       // Наклон при разгоне/торможении без тряски
+      pitch: 0,
       crashFlash: 0
     };
 
     let worldX = 0;
     let distanceMeters = 0;
     let overtakes = 0;
+    let currentKmh = 0;
     let time = 0;
     let toastTimeout = null;
+
+    // Частицы скоростных линий на 300+ км/ч
+    const speedLines = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 22 + Math.random() * 42,
+      speedMult: 0.75 + Math.random() * 0.85,
+      bright: Math.random() > 0.45
+    }));
 
     function showToast(text) {
       toastBanner.textContent = text;
@@ -766,20 +839,18 @@
     let spawnCooldown = 0;
 
     const TRAFFIC_PALETTES = [
-      { top: '#E8EEF2', mid: '#A8B8C4', dark: '#52606D', glass: '#1F2933' }, // Серебристый седан
-      { top: '#4EA8DE', mid: '#1D6FA5', dark: '#0E3B5C', glass: '#102A43' }, // Синее купе
-      { top: '#F4A261', mid: '#C86D2D', dark: '#6E3510', glass: '#2B1608' }, // Оранжевый хэтчбек
-      { top: '#95D5B2', mid: '#40916C', dark: '#1B4332', glass: '#081C15' }  // Изумрудный спорткар
+      { top: '#E8EEF2', mid: '#A8B8C4', dark: '#52606D', glass: '#1F2933' },
+      { top: '#4EA8DE', mid: '#1D6FA5', dark: '#0E3B5C', glass: '#102A43' },
+      { top: '#F4A261', mid: '#C86D2D', dark: '#6E3510', glass: '#2B1608' },
+      { top: '#95D5B2', mid: '#40916C', dark: '#1B4332', glass: '#081C15' }
     ];
 
     function spawnTrafficCar() {
       const lane = Math.random() < 0.5 ? 0 : 1;
-      // Не спавним, если в этой полосе уже есть машина близко к правому краю
       const tooClose = trafficCars.some(t => t.lane === lane && t.x > width - 160);
       if (tooClose) return;
 
       const palette = TRAFFIC_PALETTES[Math.floor(Math.random() * TRAFFIC_PALETTES.length)];
-      // Скорость трафика: от ~75 до ~145 км/ч (в игровых единицах 4.2 - 8.0)
       const speed = 4.2 + Math.random() * 3.8;
       trafficCars.push({
         x: width + 90,
@@ -802,20 +873,18 @@
     // --- ОТРИСОВКА СОЛНЕЧНОГО КРАСНО-ОРАНЖЕВОГО ЗАКАТА ---
     function drawSkyAndSun(horizonY) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0.0, '#4A1228');   // Тёплый бордовый зенит
-      skyGrad.addColorStop(0.28, '#9E2A2B');  // Насыщенный красный
-      skyGrad.addColorStop(0.58, '#E05A2B');  // Огненно-оранжевый
-      skyGrad.addColorStop(0.84, '#FF9E3B');  // Яркий закатный янтарь
-      skyGrad.addColorStop(1.0, '#FFD97D');   // Золотистый горизонт
+      skyGrad.addColorStop(0.0, '#4A1228');
+      skyGrad.addColorStop(0.28, '#9E2A2B');
+      skyGrad.addColorStop(0.58, '#E05A2B');
+      skyGrad.addColorStop(0.84, '#FF9E3B');
+      skyGrad.addColorStop(1.0, '#FFD97D');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, horizonY);
 
-      // Солнце поднято выше над горами (horizonY * 0.40)
       const sunX = Math.floor(width * 0.70);
       const sunY = Math.floor(horizonY * 0.40);
       const sunRadius = Math.max(24, Math.floor(Math.min(width, height) * 0.12));
 
-      // Широкое солнечное сияние
       const glowGrad = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.3, sunX, sunY, sunRadius * 4.5);
       glowGrad.addColorStop(0, 'rgba(255, 244, 180, 0.75)');
       glowGrad.addColorStop(0.35, 'rgba(255, 145, 56, 0.38)');
@@ -824,7 +893,6 @@
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, width, horizonY);
 
-      // Диск солнца
       const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
       sunGrad.addColorStop(0, '#FFFDF0');
       sunGrad.addColorStop(0.5, '#FFE066');
@@ -835,7 +903,6 @@
       ctx.fillStyle = sunGrad;
       ctx.fill();
 
-      // Лёгкие закатные полоски у нижнего края солнца
       ctx.fillStyle = '#E86A2C';
       for (let i = 1; i <= 3; i++) {
         const stripeY = sunY + sunRadius * (0.42 + i * 0.15);
@@ -844,7 +911,6 @@
       }
       ctx.restore();
 
-      // Облака с золотисто-оранжевой подсветкой
       clouds.forEach(c => {
         const cx = Math.floor(((c.x * width + time * c.speed * 20) % (width + 120)) - 60);
         const cy = Math.floor(c.y * horizonY);
@@ -858,7 +924,7 @@
       return { sunX, sunY };
     }
 
-    // Отрисовка гор в тёплых закатных оттенках
+    // Отрисовка гор
     function drawMountains(horizonY, sunX) {
       const segmentW = 24;
       const parallax = worldX * 0.08;
@@ -873,7 +939,6 @@
         const peakX = h0 > h1 ? x0 : x1;
         const peakY = Math.floor(horizonY - Math.max(h0, h1));
 
-        // Тёплый бордово-коричневый склон
         const mtnGrad = ctx.createLinearGradient(0, peakY, 0, horizonY);
         mtnGrad.addColorStop(0, '#7A2634');
         mtnGrad.addColorStop(1, '#33101D');
@@ -886,7 +951,6 @@
         ctx.fillStyle = mtnGrad;
         ctx.fill();
 
-        // Солнечный склон
         const sunSide = peakX < sunX ? 1 : -1;
         ctx.beginPath();
         ctx.moveTo(x0, Math.floor(horizonY - h0));
@@ -896,7 +960,6 @@
         ctx.fillStyle = 'rgba(255, 166, 77, 0.32)';
         ctx.fill();
 
-        // Вершины, освещённые золотистым закатом
         const snowLine = 20;
         if (h0 > 62 || h1 > 62) {
           ctx.beginPath();
@@ -916,11 +979,9 @@
       }
     }
 
-    // ИСПРАВЛЕНО: деревья стоят на земле со стволами, без левитации
+    // Деревья на земле
     function drawForest(horizonY) {
-      // Дальний слой леса
       drawTreeLayer(horizonY + 2, 0.22, 16, 26, '#4A1826', '#6E2532', '#2B0D16');
-      // Передний слой леса (основание уходит в линию грунта horizonY + 8)
       drawTreeLayer(horizonY + 8, 0.42, 12, 34, '#2E0F19', '#4A1A26', '#1C080E');
     }
 
@@ -935,13 +996,11 @@
         const th = Math.floor(maxH * (0.65 + seed * 0.45));
         const tw = Math.floor(th * 0.52);
 
-        // Ствол дерева упирается строго в groundY
         const trunkH = Math.max(4, Math.floor(th * 0.22));
         const trunkW = Math.max(2, Math.floor(tw * 0.22));
         ctx.fillStyle = trunkColor;
         ctx.fillRect(tx - Math.floor(trunkW / 2), groundY - trunkH, trunkW, trunkH + 2);
 
-        // Ярусы ели начинаются сразу над стволом (groundY - trunkH + 1)
         const crownBaseY = groundY - trunkH + 1;
         const crownH = th - trunkH;
 
@@ -958,7 +1017,6 @@
           ctx.fillStyle = darkColor;
           ctx.fill();
 
-          // Солнечный блик на правой стороне кроны
           ctx.beginPath();
           ctx.moveTo(tx, tierTop);
           ctx.lineTo(tx + tierW, tierY);
@@ -970,18 +1028,16 @@
       }
     }
 
-    // Отрисовка трассы и расчёт координат двух полос
+    // Отрисовка трассы
     function drawRoad(horizonY) {
       const roadHeight = height - horizonY;
 
-      // Обочина / грунт
       const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
       groundGrad.addColorStop(0, '#33111C');
       groundGrad.addColorStop(1, '#1A0810');
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, horizonY, width, roadHeight);
 
-      // Полотно трассы
       const roadTop = horizonY + Math.floor(roadHeight * 0.16);
       const roadBottom = height;
       const asphaltGrad = ctx.createLinearGradient(0, roadTop, 0, roadBottom);
@@ -991,7 +1047,6 @@
       ctx.fillStyle = asphaltGrad;
       ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
 
-      // Тёплый солнечный отблеск на асфальте
       const glareGrad = ctx.createRadialGradient(width * 0.70, roadTop + 12, 6, width * 0.70, roadTop + 22, width * 0.38);
       glareGrad.addColorStop(0, 'rgba(255, 190, 90, 0.34)');
       glareGrad.addColorStop(0.55, 'rgba(255, 95, 50, 0.14)');
@@ -999,7 +1054,6 @@
       ctx.fillStyle = glareGrad;
       ctx.fillRect(0, roadTop, width, roadBottom - roadTop);
 
-      // Отбойник
       const railY = roadTop - 4;
       ctx.fillStyle = '#5C2C3D';
       ctx.fillRect(0, railY, width, 3);
@@ -1017,12 +1071,10 @@
         ctx.fillRect(px + 1, railY, 1, 2);
       }
 
-      // Оранжево-золотая краевая разметка
       ctx.fillStyle = 'rgba(255, 158, 59, 0.75)';
       ctx.fillRect(0, roadTop + 2, width, 2);
       ctx.fillRect(0, roadBottom - 5, width, 3);
 
-      // Разделительная полоса между правой (верхней) и левой (нижней) полосами
       const dashY = roadTop + Math.floor((roadBottom - roadTop) * 0.48);
       const dashW = 28;
       const dashGap = 26;
@@ -1035,7 +1087,6 @@
         ctx.fillRect(dx, dashY, dashW, 3);
       }
 
-      // Возвращаем Y-координаты колёс для верхней (правой) и нижней (левой) полос
       const upperLaneY = roadTop + Math.floor((dashY - roadTop) * 0.62);
       const lowerLaneY = dashY + Math.floor((roadBottom - dashY) * 0.56);
 
@@ -1050,18 +1101,15 @@
       ctx.save();
       ctx.translate(x, y);
 
-      // Тень
       ctx.fillStyle = 'rgba(12, 4, 8, 0.72)';
       ctx.fillRect(-46, 16, 92, 5);
 
-      // Свет фар трафика вперёд (вправо)
       const beam = ctx.createLinearGradient(42, 8, 105, 12);
       beam.addColorStop(0, 'rgba(255, 243, 210, 0.35)');
       beam.addColorStop(1, 'rgba(255, 243, 210, 0)');
       ctx.fillStyle = beam;
       ctx.fillRect(42, 5, 63, 10);
 
-      // Кузов
       const bodyGrad = ctx.createLinearGradient(0, -12, 0, 12);
       bodyGrad.addColorStop(0, t.palette.top);
       bodyGrad.addColorStop(0.5, t.palette.mid);
@@ -1080,7 +1128,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Окна
       ctx.fillStyle = t.palette.glass;
       ctx.beginPath();
       ctx.moveTo(-29, -2);
@@ -1090,19 +1137,15 @@
       ctx.closePath();
       ctx.fill();
 
-      // Стойка
       ctx.fillStyle = t.palette.dark;
       ctx.fillRect(-5, -9, 2, 7);
 
-      // Задние красные фонари
       ctx.fillStyle = '#FF2A2A';
       ctx.fillRect(-45, 2, 4, 4);
 
-      // Передние фары
       ctx.fillStyle = '#FFF3B0';
       ctx.fillRect(41, 2, 4, 3);
 
-      // Колёса
       ctx.fillStyle = '#12080C';
       drawCircle(-26, 11, 9);
       drawCircle(26, 11, 9);
@@ -1112,24 +1155,30 @@
       ctx.restore();
     }
 
-    // Отрисовка Lexus LC 500 без тряски на высокой скорости
+    // Отрисовка Lexus LC 500
     function drawLexusLC500(roadY) {
       const carX = Math.floor(width * 0.28);
-      // Плавная микровибрация не более 0.4px — никакого дёргания на 350 км/ч
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
       const carY = Math.round(roadY - 22 + smoothVibe);
+      const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 300) / 50));
 
       ctx.save();
       ctx.translate(carX, carY);
 
-      // Тень под автомобилем (фиксирована на дороге)
       ctx.fillStyle = 'rgba(12, 4, 8, 0.78)';
       ctx.fillRect(-58, Math.round(18 - smoothVibe), 118, 6);
 
-      // Лёгкий наклон кузова при разгоне/торможении (pitch)
       ctx.rotate(car.pitch);
 
-      // Световой конус от передних фар
+      // Напор воздуха на скорости 300+ км/ч
+      if (hyperRatio > 0) {
+        ctx.fillStyle = `rgba(255, 209, 102, ${0.14 + hyperRatio * 0.22})`;
+        for (let i = 0; i < 4; i++) {
+          const offset = Math.floor((time * 190 + i * 23) % 44);
+          ctx.fillRect(56 + offset, -6 + i * 7, 14 + Math.floor(hyperRatio * 14), 1);
+        }
+      }
+
       const beamGrad = ctx.createLinearGradient(54, 10, 175, 18);
       beamGrad.addColorStop(0, 'rgba(255, 248, 220, 0.52)');
       beamGrad.addColorStop(0.5, 'rgba(255, 190, 110, 0.18)');
@@ -1143,7 +1192,6 @@
       ctx.fillStyle = beamGrad;
       ctx.fill();
 
-      // Красное свечение задних фонарей
       const isBrakingOrReverse = input.left || car.velocity < -0.1;
       const tailAlpha = isBrakingOrReverse ? 0.72 : 0.32;
       const tailGrad = ctx.createRadialGradient(-56, 8, 2, -62, 8, isBrakingOrReverse ? 28 : 16);
@@ -1152,7 +1200,6 @@
       ctx.fillStyle = tailGrad;
       ctx.fillRect(-90, -15, 40, 45);
 
-      // --- КУЗОВ LEXUS LC 500 ---
       const bodyGrad = ctx.createLinearGradient(0, -14, 0, 14);
       bodyGrad.addColorStop(0, '#B52238');
       bodyGrad.addColorStop(0.45, '#780E22');
@@ -1172,7 +1219,6 @@
       ctx.fillStyle = bodyGrad;
       ctx.fill();
 
-      // Крыша купе
       ctx.beginPath();
       ctx.moveTo(-30, -4);
       ctx.lineTo(-14, -14);
@@ -1182,7 +1228,6 @@
       ctx.fillStyle = '#630A1B';
       ctx.fill();
 
-      // Хромированный молдинг
       ctx.strokeStyle = '#FFF3E0';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1192,7 +1237,6 @@
       ctx.lineTo(22, -4);
       ctx.stroke();
 
-      // Остекление с отражением солнца
       const glassGrad = ctx.createLinearGradient(-15, -13, 18, -4);
       glassGrad.addColorStop(0, '#240B18');
       glassGrad.addColorStop(0.55, '#59192E');
@@ -1206,11 +1250,9 @@
       ctx.fillStyle = glassGrad;
       ctx.fill();
 
-      // Боковая стойка
       ctx.fillStyle = '#1C0712';
       ctx.fillRect(-4, -12, 2, 8);
 
-      // Боковой воздухозаборник
       ctx.fillStyle = '#24030A';
       ctx.beginPath();
       ctx.moveTo(-26, 2);
@@ -1220,23 +1262,19 @@
       ctx.closePath();
       ctx.fill();
 
-      // Солнечный блик по ребру кузова
       ctx.fillStyle = '#E0485A';
       ctx.fillRect(-45, 1, 94, 1);
       ctx.fillStyle = '#FF9E5E';
       ctx.fillRect(18, -1, 32, 1);
 
-      // Передняя решётка
       ctx.fillStyle = '#1C0A12';
       ctx.fillRect(54, 4, 3, 8);
 
-      // Передняя LED-фара
       ctx.fillStyle = '#FFD166';
       ctx.fillRect(49, 2, 6, 2);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(52, 2, 3, 2);
 
-      // Задний LED-фонарь
       ctx.fillStyle = isBrakingOrReverse ? '#FF3B30' : '#C41638';
       ctx.fillRect(-56, 1, 5, 4);
       if (isBrakingOrReverse) {
@@ -1244,20 +1282,49 @@
         ctx.fillRect(-56, 2, 2, 2);
       }
 
-      // Выхлоп
       ctx.fillStyle = '#D9D9D9';
       ctx.fillRect(-56, 11, 4, 2);
 
-      // Колёсные арки
       ctx.fillStyle = '#120408';
       drawCircle(-34, 13, 11);
       drawCircle(34, 13, 11);
 
-      // Колёса
       drawWheel(-34, 13, 9, car.wheelAngle);
       drawWheel(34, 13, 9, car.wheelAngle);
 
       ctx.restore();
+    }
+
+    // Эффекты высокой скорости при 300+ км/ч
+    function drawHighSpeedEffects() {
+      if (currentKmh < 300) return;
+
+      const intensity = Math.min(1, (currentKmh - 300) / 50);
+
+      // Горизонтальные скоростные линии ветра
+      speedLines.forEach(line => {
+        const lx = Math.floor(line.x * width);
+        const ly = Math.floor(line.y * height);
+        const len = Math.floor(line.len * (0.7 + intensity * 0.7));
+        ctx.fillStyle = line.bright
+          ? `rgba(255, 243, 224, ${0.22 + intensity * 0.35})`
+          : `rgba(255, 158, 59, ${0.18 + intensity * 0.3})`;
+        ctx.fillRect(lx, ly, len, 1);
+      });
+
+      // Тёплое туннельное свечение по краям экрана
+      const edgeGlow = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.5,
+        Math.min(width, height) * 0.34,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.72
+      );
+      edgeGlow.addColorStop(0, 'rgba(255, 94, 58, 0)');
+      edgeGlow.addColorStop(1, `rgba(255, 78, 38, ${0.12 + intensity * 0.18})`);
+      ctx.fillStyle = edgeGlow;
+      ctx.fillRect(0, 0, width, height);
     }
 
     function drawCircle(x, y, r) {
@@ -1292,7 +1359,6 @@
     function update() {
       time += 0.016;
 
-      // Разгон, торможение и плавный тангаж кузова (без тряски)
       let targetPitch = 0;
       if (input.right) {
         car.velocity += car.accel;
@@ -1306,19 +1372,29 @@
       }
       car.pitch += (targetPitch - car.pitch) * 0.12;
 
-      // Ограничение максимальной скорости (350 км/ч)
       if (car.velocity > car.maxForward) car.velocity = car.maxForward;
       if (car.velocity < car.maxReverse) car.velocity = car.maxReverse;
 
-      // Плавное перестроение между полосами
       car.lanePos += (car.targetLane - car.lanePos) * 0.16;
 
-      // Обновление координат мира и колёс
       worldX += car.velocity;
       distanceMeters += Math.abs(car.velocity) * 0.25;
       car.wheelAngle += car.velocity * 0.09;
 
-      // Спавн и обновление трафика
+      currentKmh = Math.min(350, Math.round(Math.abs(car.velocity) * 18));
+
+      // Движение скоростных линий при 300+ км/ч
+      if (currentKmh >= 300) {
+        const boost = 0.04 + ((currentKmh - 300) / 50) * 0.05;
+        speedLines.forEach(line => {
+          line.x -= line.speedMult * boost;
+          if (line.x < -0.15) {
+            line.x = 1.05;
+            line.y = Math.random();
+          }
+        });
+      }
+
       spawnCooldown -= Math.max(0.4, car.velocity * 0.12);
       if (spawnCooldown <= 0) {
         spawnTrafficCar();
@@ -1330,22 +1406,18 @@
 
       for (let i = trafficCars.length - 1; i >= 0; i--) {
         const t = trafficCars[i];
-        // Относительное смещение трафика на экране
         t.x += (t.speed - car.velocity) * 1.35;
         t.wheelAngle += t.speed * 0.09;
 
-        // Проверка столкновения в одной полосе
         if (t.lane === playerLane && Math.abs(t.x - playerX) < 88) {
           car.velocity = Math.max(2.0, t.speed * 0.65);
           car.crashFlash = 1.0;
           playCrashSound();
           showToast('СТОЛКНОВЕНИЕ!');
-          // Отодвигаем машину трафика вперёд, чтобы не залипала
           t.x = playerX + 94;
           t.passed = false;
         }
 
-        // Засчитываем обгон, когда игрок опередил машину трафика
         if (!t.passed && t.x < playerX - 80 && car.velocity > t.speed) {
           t.passed = true;
           overtakes++;
@@ -1353,7 +1425,6 @@
           showToast(`ОБГОН! #${overtakes}`);
         }
 
-        // Удаление машин, уехавших далеко за экран
         if (t.x < -200 || t.x > width + 320) {
           trafficCars.splice(i, 1);
         }
@@ -1363,9 +1434,8 @@
         car.crashFlash = Math.max(0, car.crashFlash - 0.06);
       }
 
-      // Обновление HUD
-      const kmh = Math.min(350, Math.round(Math.abs(car.velocity) * 18));
-      speedDisplay.textContent = `${kmh} км/ч`;
+      speedDisplay.textContent = `${currentKmh} км/ч`;
+      speedDisplay.classList.toggle('hyper', currentKmh >= 300);
       distDisplay.textContent = `${(distanceMeters / 1000).toFixed(2)} км`;
 
       updateEngineSound(car.velocity / car.maxForward);
@@ -1381,7 +1451,6 @@
 
       const playerY = upperLaneY + (lowerLaneY - upperLaneY) * car.lanePos;
 
-      // Сортировка отрисовки по глубине (дальняя/верхняя полоса рисуется раньше ближней)
       const renderQueue = [];
       trafficCars.forEach(t => {
         const ty = t.lane === 0 ? upperLaneY : lowerLaneY;
@@ -1392,7 +1461,8 @@
       renderQueue.sort((a, b) => a.y - b.y);
       renderQueue.forEach(item => item.draw());
 
-      // Вспышка при столкновении
+      drawHighSpeedEffects();
+
       if (car.crashFlash > 0) {
         ctx.fillStyle = `rgba(255, 59, 48, ${car.crashFlash * 0.35})`;
         ctx.fillRect(0, 0, width, height);
