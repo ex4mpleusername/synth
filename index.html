@@ -1063,9 +1063,13 @@
     // --- УПРАВЛЕНИЕ ---
     const input = { left: false, right: false };
     let hornPulseTime = 0;
+    let hornCooldown = 0;
+    const HORN_COOLDOWN_DURATION = 1.5;
 
     function triggerHorn() {
       initAudio();
+      if (hornCooldown > 0) return;
+      hornCooldown = HORN_COOLDOWN_DURATION;
       hornPulseTime = 0.55;
       playHornSound();
       showToast('БИ-БИП!');
@@ -1482,7 +1486,9 @@
 
       ctx.fillStyle = 'rgba(255, 158, 59, 0.75)';
       ctx.fillRect(0, roadTop + 2, width, 2);
-      ctx.fillRect(0, roadBottom - 5, width, 3);
+      ctx.fillRect(0, roadBottom - 7, width, 2);
+      ctx.fillStyle = '#1A0810';
+      ctx.fillRect(-20, roadBottom - 5, width + 40, 30);
 
       const dashY = roadTop + Math.floor((roadBottom - roadTop) * 0.48);
       const dashW = 28;
@@ -1887,6 +1893,9 @@
 
       if (hornPulseTime > 0) {
         hornPulseTime = Math.max(0, hornPulseTime - dt);
+      }
+      if (hornCooldown > 0) {
+        hornCooldown = Math.max(0, hornCooldown - dt);
       }
 
       // Определяем передачу по скорости (с гистерезисом на понижение, чтобы не дёргалось на пороге)
