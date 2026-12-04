@@ -430,9 +430,7 @@
 
   <canvas id="gameCanvas"></canvas>
 
-  <div class="pc-hint pixel-box hidden" id="pcHint">
-    Газ/Тормоз: <span class="key-badge">A</span>/<span class="key-badge">D</span> &nbsp;|&nbsp; Полоса: <span class="key-badge">W</span>/<span class="key-badge">S</span> &nbsp;|&nbsp; Фары: <span class="key-badge">L</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span>
-  </div>
+
 
   <div class="touch-controls hidden" id="touchControls">
     <div class="touch-cluster">
@@ -443,6 +441,12 @@
       <button class="touch-btn" id="btnRight">
         <span class="touch-arrow">▶</span>
         <span>ГАЗ</span>
+      </button>
+      <button class="touch-btn" id="btnHorn" aria-label="Сигнал">
+        <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" style="color: var(--accent-secondary); shape-rendering: crispEdges;">
+          <path d="M11 2h2v12h-2v-2H9v-2H6v3H4v-3H2V6h4V4h3V2h2zm3 3h1v6h-1V5z"/>
+        </svg>
+        <span>СИГНАЛ</span>
       </button>
     </div>
     <div class="touch-lane-cluster">
@@ -460,6 +464,7 @@
   <div class="modal-overlay" id="platformModal">
     <div class="modal-card pixel-box">
       <div class="modal-title">SYNTH DRIVE</div>
+      <div style="font-size: 8px; color: #FFAD69; margin-top: -4px; margin-bottom: 12px; letter-spacing: 0.5px;">by ex4mpleusername &amp; gemini</div>
       <div class="modal-subtitle">Солнечный закат на горной трассе до 350 км/ч.</div>
 
       <div class="section-label">1. Автомобиль</div>
@@ -498,7 +503,7 @@
         </div>
         <div class="setting-row">
           <span>Звук двигателя</span>
-          <button class="toggle-btn" id="soundToggle">ВЫКЛ</button>
+          <button class="toggle-btn active" id="soundToggle">ВКЛ</button>
         </div>
         <div class="setting-row">
           <span>Музыка (Synth)</span>
@@ -511,6 +516,21 @@
         <div class="setting-row">
           <span>Управление</span>
           <button class="toggle-btn" id="platformToggleBtn">ПК</button>
+        </div>
+      </div>
+      <div class="section-label" style="margin-top: 4px;">Подсказки по управлению</div>
+      <div id="settingsControlsGuide" style="text-align: left; background: #1A0711; border: 2px solid #6E2438; padding: 10px 12px; margin-bottom: 16px; font-size: 8px; line-height: 1.85; color: var(--text-main);">
+        <div id="guidePC">
+          • Газ / Тормоз: <span class="key-badge">D</span> / <span class="key-badge">A</span> (или <span class="key-badge">→</span> / <span class="key-badge">←</span>)<br>
+          • Перестроение: <span class="key-badge">W</span> / <span class="key-badge">S</span> (или <span class="key-badge">↑</span> / <span class="key-badge">↓</span>)<br>
+          • Сигнал трафику: <span class="key-badge">H</span> или <span class="key-badge">SPACE</span><br>
+          • Фары: <span class="key-badge">L</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span>
+        </div>
+        <div id="guideMobile" style="display: none;">
+          • Газ / Тормоз: кнопки <b>ГАЗ</b> / <b>ТОРМОЗ</b> слева<br>
+          • Полосы: кнопки <b>ПРАВАЯ</b> / <b>ЛЕВАЯ</b> справа<br>
+          • Сигнал трафику: кнопка <b>СИГНАЛ</b> (пропускают в другую полосу)<br>
+          • Фары и полный экран: переключатели выше в настройках
         </div>
       </div>
       <button class="close-modal-btn" id="settingsCloseBtn">ПРОДОЛЖИТЬ</button>
@@ -528,7 +548,6 @@
     const platformModal = document.getElementById('platformModal');
     const settingsModal = document.getElementById('settingsModal');
     const touchControls = document.getElementById('touchControls');
-    const pcHint = document.getElementById('pcHint');
     const carToggleBtn = document.getElementById('carToggleBtn');
     const fullscreenToggle = document.getElementById('fullscreenToggle');
     const soundToggle = document.getElementById('soundToggle');
@@ -571,9 +590,9 @@
     }
     resize();
 
-    // --- КОНФИГ СПРАЙТА И КОЛЁС ДЛЯ LEXUS LC 500 ---
+    // --- КОНФИГ PNG-СПРАЙТА БЕЗ ФОНА И КОЛЁС ДЛЯ LEXUS LC 500 ---
     const CAR_SPRITE_CONFIG = {
-      src: 'lexuslc500.jpg',
+      src: 'lexuslc500.png',
       drawW: 124,
       offsetX: -62,
       offsetY: -36,
@@ -584,42 +603,7 @@
       ]
     };
 
-    const carSprite = { canvas: null, ready: false, drawH: 76 };
-
-    function isBackgroundOrShadowPixel(r, g, b, xNorm, yNorm) {
-      const maxC = Math.max(r, g, b);
-      const minC = Math.min(r, g, b);
-      const saturationSpread = maxC - minC;
-
-      if (r > 215 && g > 215 && b > 215 && saturationSpread < 36) {
-        return true;
-      }
-
-      if (yNorm > 0.62 && saturationSpread < 26 && maxC > 85) {
-        return true;
-      }
-
-      const nearEdge = xNorm < 0.08 || xNorm > 0.92 || yNorm < 0.14 || yNorm > 0.86;
-      if (nearEdge && maxC > 170 && saturationSpread < 28) {
-        return true;
-      }
-
-      return false;
-    }
-
-    function carveWheelCutouts(octx, w, h, cfg, drawH) {
-      octx.save();
-      octx.globalCompositeOperation = 'destination-out';
-      cfg.wheels.forEach(wc => {
-        const px = ((wc.x - cfg.offsetX) / cfg.drawW) * w;
-        const py = ((wc.y - cfg.offsetY) / drawH) * h;
-        const pr = (wc.cutoutR / cfg.drawW) * w;
-        octx.beginPath();
-        octx.arc(px, py, pr, 0, Math.PI * 2);
-        octx.fill();
-      });
-      octx.restore();
-    }
+    const carSprite = { image: null, ready: false, drawH: 76 };
 
     function loadCarSprite() {
       const cfg = CAR_SPRITE_CONFIG;
@@ -628,39 +612,8 @@
         const natW = img.naturalWidth || img.width || 512;
         const natH = img.naturalHeight || img.height || 512;
         const aspect = natH / natW;
-        const computedDrawH = Math.max(24, Math.round(cfg.drawW * aspect));
-        carSprite.drawH = computedDrawH;
-
-        const off = document.createElement('canvas');
-        off.width = natW;
-        off.height = natH;
-        const octx = off.getContext('2d');
-        octx.imageSmoothingEnabled = false;
-        octx.drawImage(img, 0, 0, natW, natH);
-
-        try {
-          const imgData = octx.getImageData(0, 0, natW, natH);
-          const data = imgData.data;
-          for (let py = 0; py < natH; py++) {
-            const yNorm = py / natH;
-            for (let px = 0; px < natW; px++) {
-              const xNorm = px / natW;
-              const idx = (py * natW + px) * 4;
-              const r = data[idx];
-              const g = data[idx + 1];
-              const b = data[idx + 2];
-              if (isBackgroundOrShadowPixel(r, g, b, xNorm, yNorm)) {
-                data[idx + 3] = 0;
-              }
-            }
-          }
-          octx.putImageData(imgData, 0, 0);
-        } catch (err) {
-          // Запасной путь, если getImageData заблокирован
-        }
-
-        carveWheelCutouts(octx, natW, natH, cfg, computedDrawH);
-        carSprite.canvas = off;
+        carSprite.drawH = Math.max(24, Math.round(cfg.drawW * aspect));
+        carSprite.image = img;
         carSprite.ready = true;
       };
       img.src = cfg.src;
@@ -760,14 +713,18 @@
       currentPlatform = platform;
       localStorage.setItem(PLATFORM_STORAGE_KEY, platform);
       platformModal.classList.add('hidden');
+      const guidePC = document.getElementById('guidePC');
+      const guideMobile = document.getElementById('guideMobile');
       if (platform === 'mobile') {
         touchControls.classList.remove('hidden');
-        pcHint.classList.add('hidden');
         platformToggleBtn.textContent = 'СМАРТФОН';
+        if (guidePC) guidePC.style.display = 'none';
+        if (guideMobile) guideMobile.style.display = 'block';
       } else {
         touchControls.classList.add('hidden');
-        pcHint.classList.remove('hidden');
         platformToggleBtn.textContent = 'ПК';
+        if (guidePC) guidePC.style.display = 'block';
+        if (guideMobile) guideMobile.style.display = 'none';
       }
       resize();
     }
@@ -804,7 +761,7 @@
     let engineOsc1 = null;
     let engineOsc2 = null;
     let engineGain = null;
-    let soundEnabled = false;
+    let soundEnabled = true;
     let musicEnabled = false;
     let musicTimer = null;
     let musicStep = 0;
@@ -856,37 +813,140 @@
       }
     });
 
-    const bassNotes = [110, 110, 130.81, 130.81, 87.31, 87.31, 98.00, 98.00];
-    const leadNotes = [440, 523.25, 659.25, 523.25, 392.00, 493.88, 587.33, 659.25,
-                       349.23, 440, 523.25, 659.25, 392.00, 493.88, 587.33, 783.99];
+    // Живая синтезаторная аранжировка с чередованием прогрессий, арпеджио и перкуссии (64 шага = 4 такта)
+    const MUSIC_STEPS = 64;
+    const bassProgA = [
+      55, 55, 110, 55, 55, 55, 110, 65.41,
+      65.41, 65.41, 130.81, 65.41, 65.41, 65.41, 130.81, 73.42,
+      43.65, 43.65, 87.31, 43.65, 43.65, 43.65, 87.31, 49.00,
+      49.00, 49.00, 98.00, 49.00, 49.00, 49.00, 110.00, 98.00
+    ];
+    const bassProgB = [
+      73.42, 73.42, 146.83, 73.42, 73.42, 110.00, 146.83, 130.81,
+      65.41, 65.41, 130.81, 65.41, 65.41, 98.00, 130.81, 110.00,
+      55.00, 55.00, 110.00, 55.00, 55.00, 82.41, 110.00, 98.00,
+      49.00, 49.00, 98.00, 49.00, 65.41, 73.42, 82.41, 98.00
+    ];
+
+    const arpNotesA = [220, 261.63, 329.63, 440, 329.63, 261.63, 392.00, 493.88,
+                       261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 440, 587.33];
+    const arpNotesB = [293.66, 349.23, 440, 587.33, 440, 349.23, 329.63, 493.88,
+                       261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 440];
+
+    const melodyPhrase1 = [
+      440, 0, 523.25, 659.25, 587.33, 0, 523.25, 493.88,
+      523.25, 0, 659.25, 783.99, 659.25, 587.33, 523.25, 0
+    ];
+    const melodyPhrase2 = [
+      587.33, 0, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
+      659.25, 523.25, 587.33, 493.88, 523.25, 0, 440, 0
+    ];
+
+    function playKick(now, vol = 0.14) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(125, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.11);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.125);
+    }
+
+    function playHat(now, openHat = false) {
+      const dur = openHat ? 0.09 : 0.035;
+      const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = openHat ? 5500 : 7500;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(openHat ? 0.032 : 0.02, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
 
     function playMusicTick() {
       if (!audioCtx || !musicEnabled || document.hidden) return;
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 
       const now = audioCtx.currentTime;
+      const idx = musicStep % MUSIC_STEPS;
+      const bar = Math.floor(idx / 16);
+      const stepInBar = idx % 16;
+      const isBridge = bar === 1 || bar === 3;
+      const bassArr = isBridge ? bassProgB : bassProgA;
+      const arpArr = isBridge ? arpNotesB : arpNotesA;
 
+      // 1. Пульсирующий бас (sawtooth + lowpass фильтр)
       const bassOsc = audioCtx.createOscillator();
+      const bassFilter = audioCtx.createBiquadFilter();
       const bassGain = audioCtx.createGain();
-      bassOsc.type = 'triangle';
-      bassOsc.frequency.setValueAtTime(bassNotes[musicStep % bassNotes.length], now);
-      bassGain.gain.setValueAtTime(0.055, now);
-      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      bassOsc.connect(bassGain);
+      bassOsc.type = 'sawtooth';
+      bassOsc.frequency.setValueAtTime(bassArr[idx % bassArr.length], now);
+      bassFilter.type = 'lowpass';
+      bassFilter.frequency.setValueAtTime(isBridge ? 520 : 420, now);
+      bassGain.gain.setValueAtTime(0.065, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.002, now + 0.16);
+      bassOsc.connect(bassFilter);
+      bassFilter.connect(bassGain);
       bassGain.connect(audioCtx.destination);
       bassOsc.start(now);
-      bassOsc.stop(now + 0.23);
+      bassOsc.stop(now + 0.17);
 
-      const leadOsc = audioCtx.createOscillator();
-      const leadGain = audioCtx.createGain();
-      leadOsc.type = 'square';
-      leadOsc.frequency.setValueAtTime(leadNotes[musicStep % leadNotes.length], now);
-      leadGain.gain.setValueAtTime(0.025, now);
-      leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      leadOsc.connect(leadGain);
-      leadGain.connect(audioCtx.destination);
-      leadOsc.start(now);
-      leadOsc.stop(now + 0.19);
+      // 2. Арпеджио
+      const arpFreq = arpArr[stepInBar];
+      if (arpFreq > 0) {
+        const arpOsc = audioCtx.createOscillator();
+        const arpGain = audioCtx.createGain();
+        arpOsc.type = 'triangle';
+        arpOsc.frequency.setValueAtTime(arpFreq, now);
+        arpGain.gain.setValueAtTime(0.032, now);
+        arpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        arpOsc.connect(arpGain);
+        arpGain.connect(audioCtx.destination);
+        arpOsc.start(now);
+        arpOsc.stop(now + 0.14);
+      }
+
+      // 3. Мелодия лида во 2-м и 4-м тактах (или с 8-го шага)
+      const phrase = bar === 3 ? melodyPhrase2 : melodyPhrase1;
+      const leadFreq = (bar >= 1 || stepInBar >= 8) ? phrase[stepInBar] : 0;
+      if (leadFreq > 0) {
+        const leadOsc = audioCtx.createOscillator();
+        const leadGain = audioCtx.createGain();
+        leadOsc.type = 'square';
+        leadOsc.frequency.setValueAtTime(leadFreq, now);
+        leadGain.gain.setValueAtTime(0.026, now);
+        leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        leadOsc.connect(leadGain);
+        leadGain.connect(audioCtx.destination);
+        leadOsc.start(now);
+        leadOsc.stop(now + 0.20);
+      }
+
+      // 4. Ударные: бочка на сильные доли и хай-хэт на слабые
+      if (stepInBar % 4 === 0 || (isBridge && stepInBar === 10)) {
+        playKick(now, 0.12);
+      }
+      if (stepInBar % 2 === 1) {
+        playHat(now, stepInBar === 7 || stepInBar === 15);
+      }
 
       musicStep++;
     }
@@ -894,7 +954,7 @@
     function updateMusicState() {
       if (musicEnabled) {
         if (!musicTimer) {
-          musicTimer = setInterval(playMusicTick, 210);
+          musicTimer = setInterval(playMusicTick, 165);
         }
       } else {
         if (musicTimer) {
@@ -930,7 +990,7 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(110, now);
       osc.frequency.exponentialRampToValueAtTime(28, now + 0.28);
-      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.setValueAtTime(0.24, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -938,16 +998,83 @@
       osc.stop(now + 0.31);
     }
 
-    function updateEngineSound(speedRatio) {
+    function playShiftSound() {
       if (!audioCtx || !soundEnabled || audioCtx.state === 'suspended') return;
-      const baseFreq = 42 + Math.abs(speedRatio) * 85;
-      engineOsc1.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.08);
-      engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, audioCtx.currentTime, 0.08);
-      engineGain.gain.setTargetAtTime(0.05 + Math.abs(speedRatio) * 0.05, audioCtx.currentTime, 0.08);
+      const now = audioCtx.currentTime;
+      // Короткий механический «хлопок/щелчок» коробки передач + сброс оборотов
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(155, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.135);
+    }
+
+    function playHornSound() {
+      if (!audioCtx || !soundEnabled || audioCtx.state === 'suspended') return;
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      osc1.frequency.setValueAtTime(392, now);
+      osc2.frequency.setValueAtTime(493.88, now);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.25);
+      osc2.stop(now + 0.25);
+    }
+
+    function updateEngineSound(speedRatio, isShifting = false) {
+      if (!audioCtx || !soundEnabled || audioCtx.state === 'suspended') return;
+      const absRatio = Math.abs(speedRatio);
+      const gearCount = 6;
+      const gearProgress = (absRatio * gearCount) % 1;
+      const shiftDrop = isShifting ? 0.68 : 1.0;
+      const loadBoost = input.right ? 1.12 : (input.left ? 0.85 : 1.0);
+      const baseFreq = (46 + absRatio * 84 + gearProgress * 44) * shiftDrop * loadBoost;
+      // Ещё в 2 раза громче прошлой версии (было ~0.20..0.40 => стало ~0.40..0.80)
+      const activeFloor = soundEnabled ? (input.right ? 0.42 : 0.24) : 0.0;
+      const targetGain = absRatio > 0.008
+        ? Math.min(0.88, (0.40 + absRatio * 0.40) * (isShifting ? 0.62 : 1.0))
+        : activeFloor;
+      engineOsc1.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.035);
+      engineOsc2.frequency.setTargetAtTime(baseFreq * 1.98, audioCtx.currentTime, 0.035);
+      engineGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.035);
     }
 
     // --- УПРАВЛЕНИЕ ---
     const input = { left: false, right: false };
+    let hornPulseTime = 0;
+
+    function triggerHorn() {
+      initAudio();
+      hornPulseTime = 0.55;
+      playHornSound();
+      showToast('БИ-БИП!');
+
+      const playerX = Math.floor(width * 0.28);
+      const playerLane = Math.round(car.lanePos);
+      trafficCars.forEach(t => {
+        // Сигналим машинам впереди или рядом в текущей полосе
+        if (t.lane === playerLane && t.x > playerX - 40 && t.x < playerX + 340) {
+          t.targetLane = playerLane === 0 ? 1 : 0;
+          t.yielding = true;
+          t.speed = Math.max(t.speed, car.velocity * 0.65 + 2.2);
+        }
+      });
+    }
 
     function changeLane(dir) {
       car.targetLane = Math.max(0, Math.min(1, car.targetLane + dir));
@@ -990,6 +1117,10 @@
       }
       if ((e.code === 'KeyS' || e.code === 'ArrowDown') && !e.repeat) {
         changeLane(1);
+      }
+      if ((e.code === 'KeyH' || e.code === 'Space') && !e.repeat) {
+        e.preventDefault();
+        triggerHorn();
       }
     });
 
@@ -1035,13 +1166,18 @@
       btn.addEventListener('mousedown', trigger);
     }
 
+    const btnHorn = document.getElementById('btnHorn');
     bindHoldButton(btnLeft, 'left');
     bindHoldButton(btnRight, 'right');
     bindTapButton(btnUp, () => changeLane(-1));
     bindTapButton(btnDown, () => changeLane(1));
+    if (btnHorn) {
+      bindTapButton(btnHorn, triggerHorn);
+    }
 
     // --- СОСТОЯНИЕ АВТОМОБИЛЯ И МИРА ---
     const MAX_KMH = 350;
+    const GEAR_THRESHOLDS = [0, 58, 112, 168, 225, 285, 351];
     const car = {
       velocity: 0,
       kmh: 0,
@@ -1052,7 +1188,11 @@
       wheelAngle: 0,
       lanePos: 1,
       targetLane: 1,
+      gear: 1,
+      shiftTimer: 0,
+      shiftDuration: 0.22,
       pitch: 0,
+      rollTilt: 0,
       crashFlash: 0
     };
 
@@ -1119,6 +1259,9 @@
       trafficCars.push({
         x: width + 90,
         lane,
+        lanePos: lane,
+        targetLane: lane,
+        yielding: false,
         speed,
         palette,
         bodyStyle: palette.style || 'sedan',
@@ -1360,85 +1503,136 @@
       ctx.save();
       ctx.translate(x, y);
 
-      ctx.fillStyle = 'rgba(12, 4, 8, 0.72)';
-      ctx.fillRect(-46, 16, 92, 5);
+      // Контактная тень под кузовом
+      ctx.fillStyle = 'rgba(10, 3, 7, 0.78)';
+      ctx.fillRect(-46, 15, 92, 6);
 
-      const beam = ctx.createLinearGradient(42, 8, 105, 12);
-      beam.addColorStop(0, 'rgba(255, 243, 210, 0.35)');
-      beam.addColorStop(1, 'rgba(255, 243, 210, 0)');
+      // Мягкий пучок света фар впереди
+      const beam = ctx.createLinearGradient(42, 5, 112, 10);
+      beam.addColorStop(0, 'rgba(255, 244, 210, 0.34)');
+      beam.addColorStop(1, 'rgba(255, 244, 210, 0)');
       ctx.fillStyle = beam;
-      ctx.fillRect(42, 5, 63, 10);
+      ctx.beginPath();
+      ctx.moveTo(42, 4);
+      ctx.lineTo(112, 1);
+      ctx.lineTo(112, 13);
+      ctx.lineTo(42, 8);
+      ctx.closePath();
+      ctx.fill();
 
-      const bodyGrad = ctx.createLinearGradient(0, -12, 0, 12);
+      const bodyGrad = ctx.createLinearGradient(0, -13, 0, 12);
       bodyGrad.addColorStop(0, t.palette.top);
-      bodyGrad.addColorStop(0.5, t.palette.mid);
+      bodyGrad.addColorStop(0.55, t.palette.mid);
       bodyGrad.addColorStop(1, t.palette.dark);
 
+      // Силуэт кузова и бамперы
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       if (t.bodyStyle === 'hatch') {
-        ctx.moveTo(-41, 11);
-        ctx.lineTo(-42, 0);
-        ctx.lineTo(-30, -11);
-        ctx.lineTo(10, -11);
-        ctx.lineTo(24, -2);
-        ctx.lineTo(41, 2);
-        ctx.lineTo(42, 11);
+        ctx.moveTo(-42, 11);
+        ctx.lineTo(-43, 1);
+        ctx.lineTo(-34, -12);
+        ctx.lineTo(-29, -13);
+        ctx.lineTo(9, -12);
+        ctx.lineTo(24, -3);
+        ctx.lineTo(42, 1);
+        ctx.lineTo(43, 11);
       } else if (t.bodyStyle === 'wagon') {
         ctx.moveTo(-47, 11);
-        ctx.lineTo(-48, -9);
-        ctx.lineTo(-16, -11);
-        ctx.lineTo(14, -11);
-        ctx.lineTo(27, -2);
-        ctx.lineTo(46, 1);
+        ctx.lineTo(-48, -10);
+        ctx.lineTo(-44, -12);
+        ctx.lineTo(12, -12);
+        ctx.lineTo(26, -3);
+        ctx.lineTo(46, 0);
         ctx.lineTo(47, 11);
       } else if (t.bodyStyle === 'coupe') {
         ctx.moveTo(-45, 11);
-        ctx.lineTo(-46, 3);
-        ctx.lineTo(-34, -2);
-        ctx.lineTo(-16, -10);
-        ctx.lineTo(14, -9);
-        ctx.lineTo(29, -1);
-        ctx.lineTo(45, 2);
+        ctx.lineTo(-46, 2);
+        ctx.lineTo(-35, -2);
+        ctx.lineTo(-17, -10);
+        ctx.lineTo(13, -9);
+        ctx.lineTo(30, -1);
+        ctx.lineTo(46, 2);
         ctx.lineTo(46, 11);
       } else {
-        ctx.moveTo(-44, 11);
-        ctx.lineTo(-45, 2);
+        ctx.moveTo(-45, 11);
+        ctx.lineTo(-46, 2);
         ctx.lineTo(-36, -2);
         ctx.lineTo(-22, -11);
         ctx.lineTo(12, -11);
         ctx.lineTo(26, -2);
-        ctx.lineTo(44, 1);
+        ctx.lineTo(45, 1);
         ctx.lineTo(45, 11);
       }
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = t.palette.glass;
+      // Тёмный нижний сплиттер / порог
+      ctx.fillStyle = '#180B12';
+      ctx.fillRect(-44, 9, 88, 2);
+
+      // Боковой молдинг и блик на поясной линии
+      ctx.fillStyle = t.palette.top;
+      ctx.fillRect(-38, -1, 74, 1);
+      ctx.fillStyle = t.palette.dark;
+      ctx.fillRect(-38, 2, 74, 1);
+
+      // Остекление с градиентом и бликом
+      const glassGrad = ctx.createLinearGradient(0, -11, 0, -1);
+      glassGrad.addColorStop(0, t.palette.glass);
+      glassGrad.addColorStop(1, '#0A0E14');
+      ctx.fillStyle = glassGrad;
       ctx.beginPath();
       if (t.bodyStyle === 'wagon') {
-        ctx.moveTo(-42, -2);
-        ctx.lineTo(-41, -7);
-        ctx.lineTo(11, -9);
+        ctx.moveTo(-43, -2);
+        ctx.lineTo(-42, -9);
+        ctx.lineTo(10, -10);
         ctx.lineTo(22, -2);
+      } else if (t.bodyStyle === 'hatch') {
+        ctx.moveTo(-34, -2);
+        ctx.lineTo(-28, -10);
+        ctx.lineTo(8, -10);
+        ctx.lineTo(20, -2);
       } else {
-        ctx.moveTo(-29, -2);
+        ctx.moveTo(-30, -2);
         ctx.lineTo(-20, -9);
-        ctx.lineTo(9, -9);
-        ctx.lineTo(21, -2);
+        ctx.lineTo(10, -9);
+        ctx.lineTo(22, -2);
       }
       ctx.closePath();
       ctx.fill();
 
+      // Стеклянный блик
+      ctx.fillStyle = 'rgba(255, 248, 230, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(-14, -8);
+      ctx.lineTo(-9, -8);
+      ctx.lineTo(-16, -2);
+      ctx.lineTo(-21, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Средняя стойка крыши и боковое зеркало
       ctx.fillStyle = t.palette.dark;
       ctx.fillRect(-5, -9, 2, 7);
+      ctx.fillStyle = t.palette.mid;
+      ctx.fillRect(14, -2, 4, 2);
 
+      // Задний фонарь + мягкое красное свечение
+      const tailX = t.bodyStyle === 'wagon' ? -48 : -46;
+      ctx.fillStyle = 'rgba(255, 45, 45, 0.28)';
+      ctx.fillRect(tailX - 4, 0, 7, 7);
       ctx.fillStyle = '#FF2A2A';
-      ctx.fillRect(t.bodyStyle === 'wagon' ? -48 : -45, 2, 4, 4);
+      ctx.fillRect(tailX, 1, 4, 4);
+      ctx.fillStyle = '#FF8A80';
+      ctx.fillRect(tailX, 1, 2, 1);
 
-      ctx.fillStyle = '#FFF3B0';
-      ctx.fillRect(t.bodyStyle === 'wagon' ? 43 : 41, 2, 4, 3);
+      // Передняя фара
+      const headX = t.bodyStyle === 'wagon' ? 43 : 41;
+      ctx.fillStyle = '#FFF6C8';
+      ctx.fillRect(headX, 1, 4, 3);
 
+      // Колёсные арки и колёса
       ctx.fillStyle = '#12080C';
       drawCircle(-26, 11, 9);
       drawCircle(26, 11, 9);
@@ -1485,7 +1679,7 @@
       const carX = Math.floor(width * 0.28);
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
       const carY = Math.round(roadY - 33 + smoothVibe);
-      const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 300) / 50));
+      const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 250) / 100));
 
       ctx.save();
       ctx.translate(carX, carY);
@@ -1515,18 +1709,10 @@
         ctx.fill();
       }
 
-      const isBrakingOrReverse = input.left || car.velocity < -0.1;
-      const tailAlpha = isBrakingOrReverse ? 0.72 : 0.32;
-      const tailGrad = ctx.createRadialGradient(-56, 17, 2, -62, 17, isBrakingOrReverse ? 28 : 16);
-      tailGrad.addColorStop(0, `rgba(255, 45, 45, ${tailAlpha})`);
-      tailGrad.addColorStop(1, 'rgba(255, 45, 45, 0)');
-      ctx.fillStyle = tailGrad;
-      ctx.fillRect(-90, -4, 40, 42);
-
-      if (carSprite && carSprite.ready && carSprite.canvas) {
+      if (carSprite && carSprite.ready && carSprite.image) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
-          carSprite.canvas,
+          carSprite.image,
           cfg.offsetX,
           cfg.offsetY,
           cfg.drawW,
@@ -1536,15 +1722,28 @@
         drawFallbackBody(cfg);
       }
 
+      // Свет от задних фар — только когда фары включены (или при торможении), сдвинут чуть ниже и вправо внутрь габарита
+      const isBrakingOrReverse = input.left || car.velocity < -0.1;
+      if (headlightsEnabled || isBrakingOrReverse) {
+        const tailAlpha = isBrakingOrReverse ? 0.62 : (headlightsEnabled ? 0.28 : 0);
+        if (tailAlpha > 0) {
+          const tailGrad = ctx.createRadialGradient(-56, 26, 1.5, -56, 26, isBrakingOrReverse ? 17 : 12);
+          tailGrad.addColorStop(0, `rgba(255, 45, 45, ${tailAlpha})`);
+          tailGrad.addColorStop(1, 'rgba(255, 45, 45, 0)');
+          ctx.fillStyle = tailGrad;
+          ctx.fillRect(-74, 10, 34, 32);
+        }
+      }
+
       drawRotatingWheels(cfg);
 
       ctx.restore();
     }
 
     function drawHighSpeedEffects() {
-      if (currentKmh < 300) return;
+      if (currentKmh < 250) return;
 
-      const intensity = Math.min(1, (currentKmh - 300) / 50);
+      const intensity = Math.min(1, (currentKmh - 250) / 100);
 
       speedLines.forEach(line => {
         const lx = Math.floor(line.x * width);
@@ -1680,19 +1879,48 @@
 
       time += dt;
 
+      if (hornPulseTime > 0) {
+        hornPulseTime = Math.max(0, hornPulseTime - dt);
+      }
+
+      // Определяем передачу по скорости (с гистерезисом на понижение, чтобы не дёргалось на пороге)
+      let upshiftGear = 1;
+      for (let g = 1; g < GEAR_THRESHOLDS.length - 1; g++) {
+        if (car.kmh >= GEAR_THRESHOLDS[g]) upshiftGear = g + 1;
+      }
+
+      if (car.kmh <= 2) {
+        car.gear = 1;
+      } else if (upshiftGear > car.gear && car.shiftTimer <= 0) {
+        car.gear = upshiftGear;
+        car.shiftTimer = 0.16;
+        playShiftSound();
+      } else if (car.gear > 1 && car.kmh < GEAR_THRESHOLDS[car.gear - 1] - 8 && car.shiftTimer <= 0) {
+        car.gear -= 1;
+      }
+
+      const isShifting = car.shiftTimer > 0;
+      if (isShifting) {
+        car.shiftTimer = Math.max(0, car.shiftTimer - dt);
+      }
+
       let targetPitch = 0;
-      if (input.right) {
+      if (isShifting) {
+        // Лёгкое притормаживание при переключении передачи + клевок вперёд
+        car.kmh = Math.max(0, car.kmh - 3.5 * dt);
+        targetPitch = 0.012;
+      } else if (input.right) {
         if (car.kmh < 0) {
           car.kmh = Math.min(0, car.kmh + 95 * dt);
         } else {
           const rate = getAccelRateKmhPerSec(car.kmh);
           car.kmh = Math.min(car.maxKmh, car.kmh + rate * dt);
         }
-        if (car.kmh < car.maxKmh - 8) targetPitch = -0.014;
+        if (car.kmh < car.maxKmh - 8) targetPitch = -0.015;
       } else if (input.left) {
         if (car.kmh > 0) {
           car.kmh = Math.max(0, car.kmh - 145 * dt);
-          if (car.kmh > 8) targetPitch = 0.018;
+          if (car.kmh > 8) targetPitch = 0.019;
         } else {
           car.kmh = Math.max(car.maxReverseKmh, car.kmh - 45 * dt);
         }
@@ -1711,8 +1939,12 @@
       const signedKmhRatio = car.kmh / car.maxKmh;
       car.velocity = signedKmhRatio * car.maxForward;
 
-      car.pitch += (targetPitch - car.pitch) * Math.min(1, 0.12 * frameScale);
-      car.lanePos += (car.targetLane - car.lanePos) * Math.min(1, 0.16 * frameScale);
+      car.pitch += (targetPitch - car.pitch) * Math.min(1, 0.14 * frameScale);
+
+      const prevLanePos = car.lanePos;
+      car.lanePos += (car.targetLane - car.lanePos) * Math.min(1, 0.18 * frameScale);
+      const laneVel = (car.lanePos - prevLanePos) / Math.max(0.001, dt);
+      car.rollTilt += (Math.max(-0.045, Math.min(0.045, laneVel * 0.012)) - car.rollTilt) * Math.min(1, 0.2 * frameScale);
 
       worldX += car.velocity * frameScale;
       distanceMeters += (Math.abs(car.kmh) / 3.6) * dt;
@@ -1720,8 +1952,8 @@
 
       currentKmh = Math.min(350, Math.round(Math.abs(car.kmh)));
 
-      if (currentKmh >= 300) {
-        const boost = 0.04 + ((currentKmh - 300) / 50) * 0.05;
+      if (currentKmh >= 250) {
+        const boost = 0.04 + ((currentKmh - 250) / 100) * 0.05;
         speedLines.forEach(line => {
           line.x -= line.speedMult * boost;
           if (line.x < -0.15) {
@@ -1742,10 +1974,15 @@
 
       for (let i = trafficCars.length - 1; i >= 0; i--) {
         const t = trafficCars[i];
+        t.lanePos += (t.targetLane - t.lanePos) * Math.min(1, 0.12 * frameScale);
+        if (Math.abs(t.lanePos - t.targetLane) < 0.05) {
+          t.lane = t.targetLane;
+        }
         t.x += (t.speed - car.velocity) * 1.35 * frameScale;
         t.wheelAngle += t.speed * 0.14 * frameScale;
 
-        if (t.lane === playerLane && Math.abs(t.x - playerX) < 88) {
+        const sameLane = Math.abs(t.lanePos - car.lanePos) < 0.42;
+        if (sameLane && Math.abs(t.x - playerX) < 88) {
           const impactVelocity = Math.max(2.0, t.speed * 0.65);
           car.velocity = impactVelocity;
           car.kmh = Math.min(car.kmh, (impactVelocity / car.maxForward) * car.maxKmh);
@@ -1773,14 +2010,38 @@
       }
 
       speedDisplay.textContent = `${currentKmh} км/ч`;
-      speedDisplay.classList.toggle('hyper', currentKmh >= 300);
+      speedDisplay.classList.toggle('hyper', currentKmh >= 250);
       distDisplay.textContent = `${(distanceMeters / 1000).toFixed(2)} км`;
 
-      updateEngineSound(car.velocity / car.maxForward);
+      updateEngineSound(car.velocity / car.maxForward, isShifting);
     }
 
     function render() {
-      ctx.clearRect(0, 0, width, height);
+      // Заливаем фон базовым цветом сразу, чтобы при сдвиге/наклоне камеры не появлялись пустые/чёрные края
+      ctx.fillStyle = '#1A0810';
+      ctx.fillRect(0, 0, width, height);
+
+      // Плавный сдвиг и лёгкий наклон камеры с запасом масштаба (overscan), чтобы края холста никогда не оголялись
+      const laneOffset = car.lanePos - 0.5;
+      const camOffsetY = laneOffset * 6;
+      const camOffsetX = -laneOffset * 4;
+      const tiltAngle = Math.abs(car.rollTilt) > 0.0005 ? car.rollTilt * 0.32 : 0;
+      const overscanScale = 1.04;
+
+      ctx.save();
+      ctx.translate(width * 0.5 + camOffsetX, height * 0.5 + camOffsetY);
+      if (tiltAngle !== 0) {
+        ctx.rotate(tiltAngle);
+      }
+      ctx.scale(overscanScale, overscanScale);
+      ctx.translate(-width * 0.5, -height * 0.5);
+
+      // Расширенная заливка неба и земли за пределами [0..width] x [0..height] на случай наклона
+      const padX = Math.ceil(width * 0.12);
+      const padY = Math.ceil(height * 0.12);
+      ctx.fillStyle = '#4A1228';
+      ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+
       const horizonY = Math.floor(height * 0.55);
       const { sunX } = drawSkyAndSun(horizonY);
       drawMountains(horizonY, sunX);
@@ -1791,7 +2052,7 @@
 
       const renderQueue = [];
       trafficCars.forEach(t => {
-        const ty = t.lane === 0 ? upperLaneY : lowerLaneY;
+        const ty = upperLaneY + (lowerLaneY - upperLaneY) * t.lanePos;
         renderQueue.push({ y: ty, draw: () => drawTrafficVehicle(t, ty) });
       });
       renderQueue.push({ y: playerY, draw: () => drawPlayerCar(playerY) });
@@ -1800,6 +2061,19 @@
       renderQueue.forEach(item => item.draw());
 
       drawHighSpeedEffects();
+
+      if (hornPulseTime > 0) {
+        const px = Math.floor(width * 0.28) + 52;
+        const py = Math.round((upperLaneY + (lowerLaneY - upperLaneY) * car.lanePos) - 18);
+        const radius = Math.floor((0.55 - hornPulseTime) * 42) + 8;
+        ctx.strokeStyle = `rgba(255, 209, 102, ${Math.min(1, hornPulseTime * 1.6)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, -0.6, 0.6);
+        ctx.stroke();
+      }
+
+      ctx.restore();
 
       if (car.crashFlash > 0) {
         ctx.fillStyle = `rgba(255, 59, 48, ${car.crashFlash * 0.35})`;
