@@ -572,15 +572,19 @@
     resize();
 
     // --- ЗАГРУЗКА СПРАЙТОВ, ОЧИСТКА ФОНА И ВЫРЕЗАНИЕ КОЛЁС ---
+    // Размер спрайта: ширина фиксирована, высота рассчитывается из пропорций
+    // каждого исходного изображения отдельно.
     const SPRITE_DRAW_W = 116;
-    const SPRITE_DRAW_H = 44;
-    const SPRITE_OFFSET_X = -58;
+    const SPRITE_OFFSET_X = -SPRITE_DRAW_W / 2;
     const SPRITE_OFFSET_Y = -28;
 
-    // Координаты центров колёс в локальных координатах машины (где (0,0) — центр оси)
+    // Координаты в локальной системе drawPlayerCar.
+    // По скриншоту старые колёса находятся примерно на x = +/-43, y = -19.
+    // Эти значения являются стартовой калибровкой; для второго авто их
+    // можно уточнить отдельно после получения исходного JPG.
     const WHEEL_CENTERS = [
-      { x: -34, y: 13 },
-      { x: 34, y: 13 }
+      { x: -43, y: -19 },
+      { x: 43, y: -19 }
     ];
     const WHEEL_CUTOUT_RADIUS = 11.5;
 
@@ -592,20 +596,68 @@
     function isBackgroundPixel(r, g, b) {
       const maxC = Math.max(r, g, b);
       const minC = Math.min(r, g, b);
-      const isNeutralLight = maxC > 210 && (maxC - minC) < 28;
-      const isNearWhite = r > 232 && g > 232 && b > 232;
-      return isNeutralLight || isNearWhite;
+      const brightness = (r + g + b) / 3;
+      const saturation = maxC === 0 ? 0 : (maxC - minC) / maxC;
+
+      // Учитываем не только почти белый фон, но и серый JPG-фон.
+      // Удаление выполняется только для областей, связанных с краями изображения.
+      return brightness > 82 && saturation < 0.24;
     }
 
-    function carveWheelCutouts(octx, w, h) {
+    function removeEdgeBackground(octx, w, h) {
+      const image = octx.getImageData(0, 0, w, h);
+      const data = image.data;
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0;
+      let tail = 0;
+
+      const add = (x, y) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const p = y * w + x;
+        if (visited[p]) return;
+        visited[p] = 1;
+        const i = p * 4;
+        if (data[i + 3] === 0 || !isBackgroundPixel(data[i], data[i + 1], data[i + 2])) return;
+        queue[tail++] = p;
+      };
+
+      // Запускаем flood fill со всех четырёх краёв.
+      for (let x = 0; x < w; x++) {
+        add(x, 0);
+        add(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        add(0, y);
+        add(w - 1, y);
+      }
+
+      while (head < tail) {
+        const p = queue[head++];
+        data[p * 4 + 3] = 0;
+        const x = p % w;
+        const y = Math.floor(p / w);
+        add(x - 1, y);
+        add(x + 1, y);
+        add(x, y - 1);
+        add(x, y + 1);
+      }
+
+      octx.putImageData(image, 0, 0);
+    }
+
+    function carveWheelCutouts(octx, w, h, drawH) {
+      const scaleX = w / SPRITE_DRAW_W;
+      const scaleY = h / drawH;
       octx.save();
       octx.globalCompositeOperation = 'destination-out';
       WHEEL_CENTERS.forEach(wc => {
-        const px = ((wc.x - SPRITE_OFFSET_X) / SPRITE_DRAW_W) * w;
-        const py = ((wc.y - SPRITE_OFFSET_Y) / SPRITE_DRAW_H) * h;
-        const pr = (WHEEL_CUTOUT_RADIUS / SPRITE_DRAW_W) * w;
+        const px = (wc.x - SPRITE_OFFSET_X) * scaleX;
+        const py = (wc.y - SPRITE_OFFSET_Y) * scaleY;
+        const rx = WHEEL_CUTOUT_RADIUS * scaleX;
+        const ry = WHEEL_CUTOUT_RADIUS * scaleY;
         octx.beginPath();
-        octx.arc(px, py, pr, 0, Math.PI * 2);
+        octx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
         octx.fill();
       });
       octx.restore();
@@ -615,33 +667,32 @@
       const img = new Image();
       img.onload = () => {
         const w = img.naturalWidth || img.width || SPRITE_DRAW_W;
-        const h = img.naturalHeight || img.height || SPRITE_DRAW_H;
+        const h = img.naturalHeight || img.height || 1;
+        const drawH = SPRITE_DRAW_W * (h / w);
+
         const off = document.createElement('canvas');
         off.width = w;
         off.height = h;
-        const octx = off.getContext('2d');
+        const octx = off.getContext('2d', { willReadFrequently: true });
         octx.imageSmoothingEnabled = false;
         octx.drawImage(img, 0, 0, w, h);
 
         try {
-          const imgData = octx.getImageData(0, 0, w, h);
-          const data = imgData.data;
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            if (isBackgroundPixel(r, g, b)) {
-              data[i + 3] = 0;
-            }
-          }
-          octx.putImageData(imgData, 0, 0);
+          removeEdgeBackground(octx, w, h);
         } catch (err) {
-          // Если getImageData недоступен при file://, вырезаем колёса через destination-out
+          // При file:// браузер может запретить чтение пикселей.
+          // В таком случае исходник останется без удаления фона.
         }
 
-        carveWheelCutouts(octx, w, h);
+        carveWheelCutouts(octx, w, h, drawH);
         carSprites[key].canvas = off;
+        carSprites[key].drawW = SPRITE_DRAW_W;
+        carSprites[key].drawH = drawH;
         carSprites[key].ready = true;
+      };
+      img.onerror = () => {
+        console.error(`Не удалось загрузить спрайт: ${src}`);
+        carSprites[key].ready = false;
       };
       img.src = src;
     }
@@ -1460,8 +1511,8 @@
           sprite.canvas,
           SPRITE_OFFSET_X,
           SPRITE_OFFSET_Y,
-          SPRITE_DRAW_W,
-          SPRITE_DRAW_H
+          sprite.drawW,
+          sprite.drawH
         );
       } else {
         drawFallbackBody(selectedCar);
