@@ -571,134 +571,123 @@
     }
     resize();
 
-    // --- ЗАГРУЗКА СПРАЙТОВ, ОЧИСТКА ФОНА И ВЫРЕЗАНИЕ КОЛЁС ---
-    // Размер спрайта: ширина фиксирована, высота рассчитывается из пропорций
-    // каждого исходного изображения отдельно.
-    const SPRITE_DRAW_W = 116;
-    const SPRITE_OFFSET_X = -SPRITE_DRAW_W / 2;
-    const SPRITE_OFFSET_Y = -28;
-
-    // Координаты в локальной системе drawPlayerCar.
-    // По скриншоту старые колёса находятся примерно на x = +/-43, y = -19.
-    // Эти значения являются стартовой калибровкой; для второго авто их
-    // можно уточнить отдельно после получения исходного JPG.
-    const WHEEL_CENTERS = [
-      { x: -43, y: -19 },
-      { x: 43, y: -19 }
-    ];
-    const WHEEL_CUTOUT_RADIUS = 11.5;
-
-    const carSprites = {
-      porsche911: { canvas: null, ready: false },
-      lexuslc500: { canvas: null, ready: false }
+    // --- КОНФИГИ СПРАЙТОВ И КОЛЁС ПОД КАЖДУЮ МАШИНУ ---
+    // В локальных координатах машины (0, 0) — центр оси; колеса стоят на y = 13 с радиусом 9 (низ на y = 22).
+    const CAR_SPRITE_CONFIGS = {
+      porsche911: {
+        src: 'porsche911.jpg',
+        drawW: 122,
+        offsetX: -61,
+        offsetY: -36,
+        rimColor: '#9AA5B1',
+        wheels: [
+          { x: -34, y: 13, cutoutR: 11.5, wheelR: 9 },
+          { x: 34, y: 13, cutoutR: 11.5, wheelR: 9 }
+        ]
+      },
+      lexuslc500: {
+        src: 'lexuslc500.jpg',
+        drawW: 124,
+        offsetX: -62,
+        offsetY: -36,
+        rimColor: '#C89B3C',
+        wheels: [
+          { x: -34, y: 13, cutoutR: 11.5, wheelR: 9 },
+          { x: 34, y: 13, cutoutR: 11.5, wheelR: 9 }
+        ]
+      }
     };
 
-    function isBackgroundPixel(r, g, b) {
+    const carSprites = {
+      porsche911: { canvas: null, ready: false, drawH: 76 },
+      lexuslc500: { canvas: null, ready: false, drawH: 76 }
+    };
+
+    function isBackgroundOrShadowPixel(r, g, b, xNorm, yNorm) {
       const maxC = Math.max(r, g, b);
       const minC = Math.min(r, g, b);
-      const brightness = (r + g + b) / 3;
-      const saturation = maxC === 0 ? 0 : (maxC - minC) / maxC;
+      const saturationSpread = maxC - minC;
 
-      // Учитываем не только почти белый фон, но и серый JPG-фон.
-      // Удаление выполняется только для областей, связанных с краями изображения.
-      return brightness > 82 && saturation < 0.24;
+      // Светлый фон и белые края сглаживания
+      if (r > 218 && g > 218 && b > 218 && saturationSpread < 34) {
+        return true;
+      }
+
+      // Серая тень / полоса под автомобилем в нижней части спрайта
+      if (yNorm > 0.62 && saturationSpread < 24 && maxC > 95) {
+        return true;
+      }
+
+      // Светло-серые ореолы по краям кадра
+      const nearEdge = xNorm < 0.08 || xNorm > 0.92 || yNorm < 0.14 || yNorm > 0.86;
+      if (nearEdge && maxC > 175 && saturationSpread < 26) {
+        return true;
+      }
+
+      return false;
     }
 
-    function removeEdgeBackground(octx, w, h) {
-      const image = octx.getImageData(0, 0, w, h);
-      const data = image.data;
-      const visited = new Uint8Array(w * h);
-      const queue = new Int32Array(w * h);
-      let head = 0;
-      let tail = 0;
-
-      const add = (x, y) => {
-        if (x < 0 || y < 0 || x >= w || y >= h) return;
-        const p = y * w + x;
-        if (visited[p]) return;
-        visited[p] = 1;
-        const i = p * 4;
-        if (data[i + 3] === 0 || !isBackgroundPixel(data[i], data[i + 1], data[i + 2])) return;
-        queue[tail++] = p;
-      };
-
-      // Запускаем flood fill со всех четырёх краёв.
-      for (let x = 0; x < w; x++) {
-        add(x, 0);
-        add(x, h - 1);
-      }
-      for (let y = 0; y < h; y++) {
-        add(0, y);
-        add(w - 1, y);
-      }
-
-      while (head < tail) {
-        const p = queue[head++];
-        data[p * 4 + 3] = 0;
-        const x = p % w;
-        const y = Math.floor(p / w);
-        add(x - 1, y);
-        add(x + 1, y);
-        add(x, y - 1);
-        add(x, y + 1);
-      }
-
-      octx.putImageData(image, 0, 0);
-    }
-
-    function carveWheelCutouts(octx, w, h, drawH) {
-      const scaleX = w / SPRITE_DRAW_W;
-      const scaleY = h / drawH;
+    function carveWheelCutouts(octx, w, h, cfg, drawH) {
       octx.save();
       octx.globalCompositeOperation = 'destination-out';
-      WHEEL_CENTERS.forEach(wc => {
-        const px = (wc.x - SPRITE_OFFSET_X) * scaleX;
-        const py = (wc.y - SPRITE_OFFSET_Y) * scaleY;
-        const rx = WHEEL_CUTOUT_RADIUS * scaleX;
-        const ry = WHEEL_CUTOUT_RADIUS * scaleY;
+      cfg.wheels.forEach(wc => {
+        const px = ((wc.x - cfg.offsetX) / cfg.drawW) * w;
+        const py = ((wc.y - cfg.offsetY) / drawH) * h;
+        const pr = (wc.cutoutR / cfg.drawW) * w;
         octx.beginPath();
-        octx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+        octx.arc(px, py, pr, 0, Math.PI * 2);
         octx.fill();
       });
       octx.restore();
     }
 
-    function loadCarSprite(key, src) {
+    function loadCarSprite(key) {
+      const cfg = CAR_SPRITE_CONFIGS[key];
       const img = new Image();
       img.onload = () => {
-        const w = img.naturalWidth || img.width || SPRITE_DRAW_W;
-        const h = img.naturalHeight || img.height || 1;
-        const drawH = SPRITE_DRAW_W * (h / w);
+        const natW = img.naturalWidth || img.width || 512;
+        const natH = img.naturalHeight || img.height || 512;
+        const aspect = natH / natW;
+        const computedDrawH = Math.max(24, Math.round(cfg.drawW * aspect));
+        carSprites[key].drawH = computedDrawH;
 
         const off = document.createElement('canvas');
-        off.width = w;
-        off.height = h;
-        const octx = off.getContext('2d', { willReadFrequently: true });
+        off.width = natW;
+        off.height = natH;
+        const octx = off.getContext('2d');
         octx.imageSmoothingEnabled = false;
-        octx.drawImage(img, 0, 0, w, h);
+        octx.drawImage(img, 0, 0, natW, natH);
 
         try {
-          removeEdgeBackground(octx, w, h);
+          const imgData = octx.getImageData(0, 0, natW, natH);
+          const data = imgData.data;
+          for (let py = 0; py < natH; py++) {
+            const yNorm = py / natH;
+            for (let px = 0; px < natW; px++) {
+              const xNorm = px / natW;
+              const idx = (py * natW + px) * 4;
+              const r = data[idx];
+              const g = data[idx + 1];
+              const b = data[idx + 2];
+              if (isBackgroundOrShadowPixel(r, g, b, xNorm, yNorm)) {
+                data[idx + 3] = 0;
+              }
+            }
+          }
+          octx.putImageData(imgData, 0, 0);
         } catch (err) {
-          // При file:// браузер может запретить чтение пикселей.
-          // В таком случае исходник останется без удаления фона.
+          // Запасной путь, если getImageData заблокирован
         }
 
-        carveWheelCutouts(octx, w, h, drawH);
+        carveWheelCutouts(octx, natW, natH, cfg, computedDrawH);
         carSprites[key].canvas = off;
-        carSprites[key].drawW = SPRITE_DRAW_W;
-        carSprites[key].drawH = drawH;
         carSprites[key].ready = true;
       };
-      img.onerror = () => {
-        console.error(`Не удалось загрузить спрайт: ${src}`);
-        carSprites[key].ready = false;
-      };
-      img.src = src;
+      img.src = cfg.src;
     }
 
-    loadCarSprite('porsche911', 'porsche911.jpg');
-    loadCarSprite('lexuslc500', 'lexuslc500.jpg');
+    loadCarSprite('porsche911');
+    loadCarSprite('lexuslc500');
 
     // --- ВЫБОР АВТОМОБИЛЯ ---
     const CAR_STORAGE_KEY = 'synth_drive_car_v1';
@@ -1419,7 +1408,7 @@
       ctx.restore();
     }
 
-    function drawFallbackBody(model) {
+    function drawFallbackBody(model, cfg) {
       if (model === 'porsche911') {
         ctx.fillStyle = '#F2F5F8';
         ctx.beginPath();
@@ -1451,17 +1440,27 @@
         ctx.closePath();
         ctx.fill();
       }
+
+      // Вырезаем зоны колёс и на запасной фигуре, чтобы центры совпадали
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      cfg.wheels.forEach(wc => {
+        drawCircle(wc.x, wc.y, wc.cutoutR);
+      });
+      ctx.restore();
     }
 
-    function drawRotatingWheels(rimColor) {
-      WHEEL_CENTERS.forEach(wc => {
+    function drawRotatingWheels(cfg) {
+      cfg.wheels.forEach(wc => {
         ctx.fillStyle = '#120408';
-        drawCircle(wc.x, wc.y, 11);
-        drawWheel(wc.x, wc.y, 9, car.wheelAngle, rimColor);
+        drawCircle(wc.x, wc.y, wc.wheelR + 2);
+        drawWheel(wc.x, wc.y, wc.wheelR, car.wheelAngle, cfg.rimColor);
       });
     }
 
     function drawPlayerCar(roadY) {
+      const cfg = CAR_SPRITE_CONFIGS[selectedCar];
+      const sprite = carSprites[selectedCar];
       const carX = Math.floor(width * 0.28);
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
       const carY = Math.round(roadY - 22 + smoothVibe);
@@ -1504,22 +1503,20 @@
       ctx.fillStyle = tailGrad;
       ctx.fillRect(-90, -15, 40, 45);
 
-      const sprite = carSprites[selectedCar];
       if (sprite && sprite.ready && sprite.canvas) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
           sprite.canvas,
-          SPRITE_OFFSET_X,
-          SPRITE_OFFSET_Y,
-          sprite.drawW,
+          cfg.offsetX,
+          cfg.offsetY,
+          cfg.drawW,
           sprite.drawH
         );
       } else {
-        drawFallbackBody(selectedCar);
+        drawFallbackBody(selectedCar, cfg);
       }
 
-      const rimColor = selectedCar === 'porsche911' ? '#9AA5B1' : '#C89B3C';
-      drawRotatingWheels(rimColor);
+      drawRotatingWheels(cfg);
 
       ctx.restore();
     }
