@@ -1087,7 +1087,13 @@
     }
 
     function changeLane(dir) {
-      car.targetLane = Math.max(0, Math.min(1, car.targetLane + dir));
+      const nextLane = Math.max(0, Math.min(1, car.targetLane + dir));
+      if (nextLane !== car.targetLane) {
+        if (Math.abs(car.lanePos - car.targetLane) < 0.15) {
+          car.originLane = Math.round(car.lanePos);
+        }
+        car.targetLane = nextLane;
+      }
     }
 
     let headlightsEnabled = true;
@@ -1198,6 +1204,8 @@
       wheelAngle: 0,
       lanePos: 1,
       targetLane: 1,
+      originLane: 1,
+      recoilOffsetX: 0,
       gear: 1,
       shiftTimer: 0,
       shiftDuration: 0.22,
@@ -1688,7 +1696,7 @@
 
     function drawPlayerCar(roadY) {
       const cfg = CAR_SPRITE_CONFIG;
-      const carX = Math.floor(width * 0.28);
+      const carX = Math.floor(width * 0.28 + car.recoilOffsetX);
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
       const carY = Math.round(roadY - 33 + smoothVibe);
       const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 250) / 100));
@@ -1958,8 +1966,15 @@
 
       const prevLanePos = car.lanePos;
       car.lanePos += (car.targetLane - car.lanePos) * Math.min(1, 0.18 * frameScale);
+      if (Math.abs(car.lanePos - car.targetLane) < 0.04) {
+        car.lanePos = car.targetLane;
+        car.originLane = car.targetLane;
+      }
       const laneVel = (car.lanePos - prevLanePos) / Math.max(0.001, dt);
       car.rollTilt += (Math.max(-0.045, Math.min(0.045, laneVel * 0.012)) - car.rollTilt) * Math.min(1, 0.2 * frameScale);
+
+      car.recoilOffsetX += (0 - car.recoilOffsetX) * Math.min(1, 0.14 * frameScale);
+      if (Math.abs(car.recoilOffsetX) < 0.2) car.recoilOffsetX = 0;
 
       worldX += car.velocity * frameScale;
       distanceMeters += (Math.abs(car.kmh) / 3.6) * dt;
@@ -1984,8 +1999,7 @@
         spawnCooldown = 95 + Math.random() * 85;
       }
 
-      const playerX = Math.floor(width * 0.28);
-      const playerLane = Math.round(car.lanePos);
+      const playerX = Math.floor(width * 0.28 + car.recoilOffsetX);
 
       for (let i = trafficCars.length - 1; i >= 0; i--) {
         const t = trafficCars[i];
@@ -1996,16 +2010,46 @@
         t.x += (t.speed - car.velocity) * 1.35 * frameScale;
         t.wheelAngle += t.speed * 0.14 * frameScale;
 
-        const sameLane = Math.abs(t.lanePos - car.lanePos) < 0.42;
-        if (sameLane && Math.abs(t.x - playerX) < 88) {
-          const impactVelocity = Math.max(2.0, t.speed * 0.65);
-          car.velocity = impactVelocity;
-          car.kmh = Math.min(car.kmh, (impactVelocity / car.maxForward) * car.maxKmh);
+        const isSideManeuver = Math.abs(car.targetLane - car.originLane) > 0 || Math.abs(car.lanePos - car.targetLane) > 0.12;
+        const vertOverlap = Math.abs(t.lanePos - car.lanePos) < (isSideManeuver ? 0.56 : 0.42);
+        const horizOverlap = Math.abs(t.x - playerX) < 86;
+
+        if (vertOverlap && horizOverlap && !t.collided) {
+          t.collided = true;
           car.crashFlash = 1.0;
           playCrashSound();
-          showToast('СТОЛКНОВЕНИЕ!');
-          t.x = playerX + 94;
+
+          const isRearHit = !isSideManeuver && t.x <= playerX + 12;
+
+          if (isSideManeuver) {
+            // Боковое столкновение: замедляем до 120 км/ч и отбрасываем назад в исходную полосу
+            car.kmh = Math.min(car.kmh, 120);
+            car.velocity = (car.kmh / car.maxKmh) * car.maxForward;
+            car.targetLane = car.originLane;
+            car.recoilOffsetX = -18;
+            t.speed = Math.max(2.5, t.speed * 0.85);
+            showToast('БОКОВОЙ УДАР! 120 КМ/Ч');
+          } else if (isRearHit) {
+            // Удар в заднюю часть: оба замедляются, игрок остаётся на текущей позиции
+            const slowKmh = Math.max(0, Math.min(car.kmh, Math.max(45, car.kmh * 0.72)));
+            car.kmh = slowKmh;
+            car.velocity = (car.kmh / car.maxKmh) * car.maxForward;
+            t.speed = Math.max(1.8, Math.min(t.speed * 0.7, car.velocity * 0.92));
+            if (t.x > playerX - 88) {
+              t.x = playerX - 88;
+            }
+            showToast('УДАР СЗАДИ!');
+          } else {
+            // Фронтальное/попутное столкновение в своей полосе без бокового манёвра
+            const impactVelocity = Math.max(2.0, t.speed * 0.65);
+            car.velocity = impactVelocity;
+            car.kmh = Math.min(car.kmh, (impactVelocity / car.maxForward) * car.maxKmh);
+            t.speed = Math.max(2.0, t.speed * 0.75);
+            showToast('СТОЛКНОВЕНИЕ!');
+          }
           t.passed = false;
+        } else if (!horizOverlap || !vertOverlap) {
+          t.collided = false;
         }
 
         if (!t.passed && t.x < playerX - 80 && car.velocity > t.speed) {
@@ -2078,7 +2122,7 @@
       drawHighSpeedEffects();
 
       if (hornPulseTime > 0) {
-        const px = Math.floor(width * 0.28) + 52;
+        const px = Math.floor(width * 0.28 + car.recoilOffsetX) + 52;
         const py = Math.round((upperLaneY + (lowerLaneY - upperLaneY) * car.lanePos) - 18);
         const radius = Math.floor((0.55 - hornPulseTime) * 42) + 8;
         ctx.strokeStyle = `rgba(255, 209, 102, ${Math.min(1, hornPulseTime * 1.6)})`;
