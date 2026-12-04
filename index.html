@@ -462,13 +462,9 @@
       <div class="modal-title">SYNTH DRIVE</div>
       <div class="modal-subtitle">Солнечный закат на горной трассе до 350 км/ч.</div>
 
-      <div class="section-label">1. Выберите автомобиль</div>
-      <div class="choice-grid">
-        <button class="pixel-btn selected" id="startCarPorsche" data-car="porsche911">
-          <div>PORSCHE 911</div>
-          <div class="platform-desc">Белый купе-силуэт</div>
-        </button>
-        <button class="pixel-btn" id="startCarLexus" data-car="lexuslc500">
+      <div class="section-label">1. Автомобиль</div>
+      <div class="choice-grid" style="grid-template-columns: 1fr; margin-bottom: 14px;">
+        <button class="pixel-btn selected" id="startCarLexus" data-car="lexuslc500">
           <div>LEXUS LC 500</div>
           <div class="platform-desc">Рубиновое купе</div>
         </button>
@@ -494,7 +490,7 @@
       <div class="settings-list">
         <div class="setting-row">
           <span>Автомобиль</span>
-          <button class="toggle-btn active" id="carToggleBtn">PORSCHE 911</button>
+          <button class="toggle-btn active" id="carToggleBtn">LEXUS LC 500</button>
         </div>
         <div class="setting-row">
           <span>Полный экран</span>
@@ -534,7 +530,6 @@
     const soundToggle = document.getElementById('soundToggle');
     const musicToggle = document.getElementById('musicToggle');
     const platformToggleBtn = document.getElementById('platformToggleBtn');
-    const startCarPorsche = document.getElementById('startCarPorsche');
     const startCarLexus = document.getElementById('startCarLexus');
 
     const PIXEL_SCALE = 3;
@@ -571,56 +566,36 @@
     }
     resize();
 
-    // --- КОНФИГИ СПРАЙТОВ И КОЛЁС ПОД КАЖДУЮ МАШИНУ ---
-    // В локальных координатах машины (0, 0) — центр оси; колеса стоят на y = 13 с радиусом 9 (низ на y = 22).
-    const CAR_SPRITE_CONFIGS = {
-      porsche911: {
-        src: 'porsche911.jpg',
-        drawW: 122,
-        offsetX: -61,
-        offsetY: -36,
-        rimColor: '#9AA5B1',
-        wheels: [
-          { x: -34, y: 13, cutoutR: 11.5, wheelR: 9 },
-          { x: 34, y: 13, cutoutR: 11.5, wheelR: 9 }
-        ]
-      },
-      lexuslc500: {
-        src: 'lexuslc500.jpg',
-        drawW: 124,
-        offsetX: -62,
-        offsetY: -36,
-        rimColor: '#C89B3C',
-        wheels: [
-          { x: -34, y: 13, cutoutR: 11.5, wheelR: 9 },
-          { x: 34, y: 13, cutoutR: 11.5, wheelR: 9 }
-        ]
-      }
+    // --- КОНФИГ СПРАЙТА И КОЛЁС ДЛЯ LEXUS LC 500 ---
+    const CAR_SPRITE_CONFIG = {
+      src: 'lexuslc500.jpg',
+      drawW: 124,
+      offsetX: -62,
+      offsetY: -36,
+      rimColor: '#D8DEE6',
+      wheels: [
+        { x: -36, y: 35, cutoutR: 12, wheelR: 10 },
+        { x: 36, y: 35, cutoutR: 12, wheelR: 10 }
+      ]
     };
 
-    const carSprites = {
-      porsche911: { canvas: null, ready: false, drawH: 76 },
-      lexuslc500: { canvas: null, ready: false, drawH: 76 }
-    };
+    const carSprite = { canvas: null, ready: false, drawH: 76 };
 
     function isBackgroundOrShadowPixel(r, g, b, xNorm, yNorm) {
       const maxC = Math.max(r, g, b);
       const minC = Math.min(r, g, b);
       const saturationSpread = maxC - minC;
 
-      // Светлый фон и белые края сглаживания
-      if (r > 218 && g > 218 && b > 218 && saturationSpread < 34) {
+      if (r > 215 && g > 215 && b > 215 && saturationSpread < 36) {
         return true;
       }
 
-      // Серая тень / полоса под автомобилем в нижней части спрайта
-      if (yNorm > 0.62 && saturationSpread < 24 && maxC > 95) {
+      if (yNorm > 0.62 && saturationSpread < 26 && maxC > 85) {
         return true;
       }
 
-      // Светло-серые ореолы по краям кадра
       const nearEdge = xNorm < 0.08 || xNorm > 0.92 || yNorm < 0.14 || yNorm > 0.86;
-      if (nearEdge && maxC > 175 && saturationSpread < 26) {
+      if (nearEdge && maxC > 170 && saturationSpread < 28) {
         return true;
       }
 
@@ -641,15 +616,15 @@
       octx.restore();
     }
 
-    function loadCarSprite(key) {
-      const cfg = CAR_SPRITE_CONFIGS[key];
+    function loadCarSprite() {
+      const cfg = CAR_SPRITE_CONFIG;
       const img = new Image();
       img.onload = () => {
         const natW = img.naturalWidth || img.width || 512;
         const natH = img.naturalHeight || img.height || 512;
         const aspect = natH / natW;
         const computedDrawH = Math.max(24, Math.round(cfg.drawW * aspect));
-        carSprites[key].drawH = computedDrawH;
+        carSprite.drawH = computedDrawH;
 
         const off = document.createElement('canvas');
         off.width = natW;
@@ -680,45 +655,23 @@
         }
 
         carveWheelCutouts(octx, natW, natH, cfg, computedDrawH);
-        carSprites[key].canvas = off;
-        carSprites[key].ready = true;
+        carSprite.canvas = off;
+        carSprite.ready = true;
       };
       img.src = cfg.src;
     }
 
-    loadCarSprite('porsche911');
-    loadCarSprite('lexuslc500');
+    loadCarSprite();
 
-    // --- ВЫБОР АВТОМОБИЛЯ ---
-    const CAR_STORAGE_KEY = 'synth_drive_car_v1';
-    let selectedCar = localStorage.getItem(CAR_STORAGE_KEY) || 'porsche911';
-
-    function syncCarButtons() {
-      const isPorsche = selectedCar === 'porsche911';
-      startCarPorsche.classList.toggle('selected', isPorsche);
-      startCarLexus.classList.toggle('selected', !isPorsche);
-      carToggleBtn.textContent = isPorsche ? 'PORSCHE 911' : 'LEXUS LC 500';
-      carToggleBtn.classList.toggle('active', true);
-    }
-
-    function setCarModel(model) {
-      selectedCar = model === 'lexuslc500' ? 'lexuslc500' : 'porsche911';
-      localStorage.setItem(CAR_STORAGE_KEY, selectedCar);
-      syncCarButtons();
-    }
-
-    startCarPorsche.addEventListener('click', () => {
-      initAudio();
-      setCarModel('porsche911');
-    });
     startCarLexus.addEventListener('click', () => {
       initAudio();
-      setCarModel('lexuslc500');
+      startCarLexus.classList.add('selected');
     });
+
     carToggleBtn.addEventListener('click', () => {
-      setCarModel(selectedCar === 'porsche911' ? 'lexuslc500' : 'porsche911');
+      carToggleBtn.textContent = 'LEXUS LC 500';
+      carToggleBtn.classList.add('active');
     });
-    syncCarButtons();
 
     // --- ПОЛНОЭКРАННЫЙ РЕЖИМ ---
     let pseudoFullscreen = false;
@@ -831,7 +784,6 @@
 
     document.getElementById('settingsOpenBtn').addEventListener('click', () => {
       initAudio();
-      syncCarButtons();
       syncFullscreenButton();
       settingsModal.classList.remove('hidden');
     });
@@ -1408,40 +1360,22 @@
       ctx.restore();
     }
 
-    function drawFallbackBody(model, cfg) {
-      if (model === 'porsche911') {
-        ctx.fillStyle = '#F2F5F8';
-        ctx.beginPath();
-        ctx.moveTo(-54, 11);
-        ctx.lineTo(-56, 5);
-        ctx.lineTo(-53, -1);
-        ctx.lineTo(-36, -6);
-        ctx.lineTo(-16, -15);
-        ctx.lineTo(4, -15);
-        ctx.lineTo(22, -7);
-        ctx.lineTo(44, -2);
-        ctx.lineTo(56, 3);
-        ctx.lineTo(56, 12);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#B52238';
-        ctx.beginPath();
-        ctx.moveTo(-54, 12);
-        ctx.lineTo(-56, 3);
-        ctx.lineTo(-50, -3);
-        ctx.lineTo(-28, -4);
-        ctx.lineTo(-14, -14);
-        ctx.lineTo(6, -14);
-        ctx.lineTo(22, -4);
-        ctx.lineTo(52, 0);
-        ctx.lineTo(57, 6);
-        ctx.lineTo(55, 13);
-        ctx.closePath();
-        ctx.fill();
-      }
+    function drawFallbackBody(cfg) {
+      ctx.fillStyle = '#B52238';
+      ctx.beginPath();
+      ctx.moveTo(-54, 23);
+      ctx.lineTo(-56, 14);
+      ctx.lineTo(-50, 8);
+      ctx.lineTo(-28, 7);
+      ctx.lineTo(-14, -3);
+      ctx.lineTo(6, -3);
+      ctx.lineTo(22, 7);
+      ctx.lineTo(52, 11);
+      ctx.lineTo(57, 17);
+      ctx.lineTo(55, 24);
+      ctx.closePath();
+      ctx.fill();
 
-      // Вырезаем зоны колёс и на запасной фигуре, чтобы центры совпадали
       ctx.save();
       ctx.globalCompositeOperation = 'destination-out';
       cfg.wheels.forEach(wc => {
@@ -1459,18 +1393,14 @@
     }
 
     function drawPlayerCar(roadY) {
-      const cfg = CAR_SPRITE_CONFIGS[selectedCar];
-      const sprite = carSprites[selectedCar];
+      const cfg = CAR_SPRITE_CONFIG;
       const carX = Math.floor(width * 0.28);
       const smoothVibe = Math.abs(car.velocity) > 1 ? Math.sin(time * 28) * 0.35 : 0;
-      const carY = Math.round(roadY - 22 + smoothVibe);
+      const carY = Math.round(roadY - 33 + smoothVibe);
       const hyperRatio = Math.max(0, Math.min(1, (currentKmh - 300) / 50));
 
       ctx.save();
       ctx.translate(carX, carY);
-
-      ctx.fillStyle = 'rgba(12, 4, 8, 0.78)';
-      ctx.fillRect(-58, Math.round(18 - smoothVibe), 118, 6);
 
       ctx.rotate(car.pitch);
 
@@ -1478,42 +1408,42 @@
         ctx.fillStyle = `rgba(255, 209, 102, ${0.14 + hyperRatio * 0.22})`;
         for (let i = 0; i < 4; i++) {
           const offset = Math.floor((time * 190 + i * 23) % 44);
-          ctx.fillRect(56 + offset, -6 + i * 7, 14 + Math.floor(hyperRatio * 14), 1);
+          ctx.fillRect(56 + offset, 5 + i * 7, 14 + Math.floor(hyperRatio * 14), 1);
         }
       }
 
-      const beamGrad = ctx.createLinearGradient(54, 10, 175, 18);
+      const beamGrad = ctx.createLinearGradient(54, 18, 175, 26);
       beamGrad.addColorStop(0, 'rgba(255, 248, 220, 0.52)');
       beamGrad.addColorStop(0.5, 'rgba(255, 190, 110, 0.18)');
       beamGrad.addColorStop(1, 'rgba(255, 190, 110, 0)');
       ctx.beginPath();
-      ctx.moveTo(54, 7);
-      ctx.lineTo(175, 4);
-      ctx.lineTo(175, 23);
-      ctx.lineTo(54, 15);
+      ctx.moveTo(54, 15);
+      ctx.lineTo(175, 12);
+      ctx.lineTo(175, 31);
+      ctx.lineTo(54, 23);
       ctx.closePath();
       ctx.fillStyle = beamGrad;
       ctx.fill();
 
       const isBrakingOrReverse = input.left || car.velocity < -0.1;
       const tailAlpha = isBrakingOrReverse ? 0.72 : 0.32;
-      const tailGrad = ctx.createRadialGradient(-56, 8, 2, -62, 8, isBrakingOrReverse ? 28 : 16);
+      const tailGrad = ctx.createRadialGradient(-56, 17, 2, -62, 17, isBrakingOrReverse ? 28 : 16);
       tailGrad.addColorStop(0, `rgba(255, 45, 45, ${tailAlpha})`);
       tailGrad.addColorStop(1, 'rgba(255, 45, 45, 0)');
       ctx.fillStyle = tailGrad;
-      ctx.fillRect(-90, -15, 40, 45);
+      ctx.fillRect(-90, -4, 40, 42);
 
-      if (sprite && sprite.ready && sprite.canvas) {
+      if (carSprite && carSprite.ready && carSprite.canvas) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
-          sprite.canvas,
+          carSprite.canvas,
           cfg.offsetX,
           cfg.offsetY,
           cfg.drawW,
-          sprite.drawH
+          carSprite.drawH
         );
       } else {
-        drawFallbackBody(selectedCar, cfg);
+        drawFallbackBody(cfg);
       }
 
       drawRotatingWheels(cfg);
@@ -1556,26 +1486,78 @@
       ctx.fill();
     }
 
-    function drawWheel(x, y, r, angle, rimColor = '#595259') {
-      ctx.fillStyle = '#171217';
-      drawCircle(x, y, r);
+    // Двухцветный 5-спицевый диск в стиле LC 500: тёмные окна/карманы + полированные спицы/обод + центральный колпачок
+    function drawWheel(x, y, r, angle, rimColor = '#D8DEE6') {
+      const tireR = Math.max(4, r);
+      const outerLipR = Math.max(2.5, tireR - 1.5);
+      const innerBarrelR = Math.max(1.8, outerLipR - 1.4);
+      const hubR = Math.max(1.5, tireR * 0.32);
+
+      // Покрышка
+      ctx.fillStyle = '#140F14';
+      drawCircle(x, y, tireR);
+
+      // Внешний полированный обод
       ctx.fillStyle = rimColor;
-      drawCircle(x, y, r - 3);
+      drawCircle(x, y, outerLipR);
+
+      // Тёмный внутренний обод/карманы между спицами
+      ctx.fillStyle = '#1B191E';
+      drawCircle(x, y, innerBarrelR);
+
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      ctx.strokeStyle = '#FFF3E0';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) {
-        const a = (i * Math.PI * 2) / 5;
+
+      const spokes = 5;
+      for (let i = 0; i < spokes; i++) {
+        const baseAngle = (i * Math.PI * 2) / spokes;
+        const spread = 0.24;
+
+        // Тёмный карман с внешней стороны раздвоенной спицы
+        ctx.fillStyle = '#151318';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * (r - 3), Math.sin(a) * (r - 3));
+        ctx.lineTo(Math.cos(baseAngle - spread * 1.15) * innerBarrelR, Math.sin(baseAngle - spread * 1.15) * innerBarrelR);
+        ctx.lineTo(Math.cos(baseAngle) * innerBarrelR, Math.sin(baseAngle) * innerBarrelR);
+        ctx.closePath();
+        ctx.fill();
+
+        // Светлая полированная спица (двойной лепесток к ободу)
+        ctx.fillStyle = rimColor;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(baseAngle - 0.14) * hubR, Math.sin(baseAngle - 0.14) * hubR);
+        ctx.lineTo(Math.cos(baseAngle - spread) * outerLipR, Math.sin(baseAngle - spread) * outerLipR);
+        ctx.lineTo(Math.cos(baseAngle - spread * 0.42) * outerLipR, Math.sin(baseAngle - spread * 0.42) * outerLipR);
+        ctx.lineTo(Math.cos(baseAngle) * (hubR + 1.2), Math.sin(baseAngle) * (hubR + 1.2));
+        ctx.lineTo(Math.cos(baseAngle + spread * 0.42) * outerLipR, Math.sin(baseAngle + spread * 0.42) * outerLipR);
+        ctx.lineTo(Math.cos(baseAngle + spread) * outerLipR, Math.sin(baseAngle + spread) * outerLipR);
+        ctx.lineTo(Math.cos(baseAngle + 0.14) * hubR, Math.sin(baseAngle + 0.14) * hubR);
+        ctx.closePath();
+        ctx.fill();
+
+        // Тонкий блик по центру спицы
+        ctx.strokeStyle = '#FFF7E8';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(baseAngle) * hubR, Math.sin(baseAngle) * hubR);
+        ctx.lineTo(Math.cos(baseAngle) * (outerLipR - 0.5), Math.sin(baseAngle) * (outerLipR - 0.5));
         ctx.stroke();
       }
+
+      // Центральный тёмный колпачок с серебристым кольцом
+      ctx.fillStyle = '#1B181E';
+      drawCircle(0, 0, hubR);
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1.2, hubR - 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#F2F5F8';
+      drawCircle(0, 0, Math.max(1, hubR * 0.35));
+
       ctx.restore();
-      ctx.fillStyle = '#240B18';
-      drawCircle(x, y, 2);
     }
 
     function update() {
