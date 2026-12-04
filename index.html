@@ -431,7 +431,7 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="pc-hint pixel-box hidden" id="pcHint">
-    Газ/Тормоз: <span class="key-badge">A</span>/<span class="key-badge">D</span> &nbsp;|&nbsp; Полоса: <span class="key-badge">W</span>/<span class="key-badge">S</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span>
+    Газ/Тормоз: <span class="key-badge">A</span>/<span class="key-badge">D</span> &nbsp;|&nbsp; Полоса: <span class="key-badge">W</span>/<span class="key-badge">S</span> &nbsp;|&nbsp; Фары: <span class="key-badge">L</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span>
   </div>
 
   <div class="touch-controls hidden" id="touchControls">
@@ -505,6 +505,10 @@
           <button class="toggle-btn" id="musicToggle">ВЫКЛ</button>
         </div>
         <div class="setting-row">
+          <span>Фары</span>
+          <button class="toggle-btn active" id="headlightsToggle">ВКЛ</button>
+        </div>
+        <div class="setting-row">
           <span>Управление</span>
           <button class="toggle-btn" id="platformToggleBtn">ПК</button>
         </div>
@@ -528,6 +532,7 @@
     const carToggleBtn = document.getElementById('carToggleBtn');
     const fullscreenToggle = document.getElementById('fullscreenToggle');
     const soundToggle = document.getElementById('soundToggle');
+    const headlightsToggle = document.getElementById('headlightsToggle');
     const musicToggle = document.getElementById('musicToggle');
     const platformToggleBtn = document.getElementById('platformToggleBtn');
     const startCarLexus = document.getElementById('startCarLexus');
@@ -948,9 +953,34 @@
       car.targetLane = Math.max(0, Math.min(1, car.targetLane + dir));
     }
 
+    let headlightsEnabled = true;
+
+    function syncHeadlightsButton() {
+      if (!headlightsToggle) return;
+      headlightsToggle.textContent = headlightsEnabled ? 'ВКЛ' : 'ВЫКЛ';
+      headlightsToggle.classList.toggle('active', headlightsEnabled);
+    }
+
+    function toggleHeadlights() {
+      headlightsEnabled = !headlightsEnabled;
+      syncHeadlightsButton();
+      showToast(headlightsEnabled ? 'ФАРЫ: ВКЛ' : 'ФАРЫ: ВЫКЛ');
+    }
+
+    if (headlightsToggle) {
+      headlightsToggle.addEventListener('click', () => {
+        initAudio();
+        toggleHeadlights();
+      });
+    }
+
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyF' && !e.repeat) {
         toggleFullscreen();
+        return;
+      }
+      if (e.code === 'KeyL' && !e.repeat) {
+        toggleHeadlights();
         return;
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
@@ -1011,12 +1041,14 @@
     bindTapButton(btnDown, () => changeLane(1));
 
     // --- СОСТОЯНИЕ АВТОМОБИЛЯ И МИРА ---
+    const MAX_KMH = 350;
     const car = {
       velocity: 0,
+      kmh: 0,
+      maxKmh: MAX_KMH,
+      maxReverseKmh: -80,
       maxForward: 19.45,
       maxReverse: -4.5,
-      accel: 0.21,
-      friction: 0.975,
       wheelAngle: 0,
       lanePos: 1,
       targetLane: 1,
@@ -1029,6 +1061,23 @@
     let overtakes = 0;
     let currentKmh = 0;
     let time = 0;
+    let lastFrameTime = performance.now();
+
+    function getAccelRateKmhPerSec(kmh) {
+      if (kmh < 100) {
+        // 0 -> 100 км/ч за ~2.50 с => 40 км/ч/с
+        return 40.0;
+      } else if (kmh < 200) {
+        // 100 -> 200 км/ч за ~3.85 с (диапазон 3.5–4.2 с) => ~26.0 км/ч/с
+        return 26.0;
+      } else if (kmh < 300) {
+        // 200 -> 300 км/ч за ~6.25 с (диапазон 5.5–7.0 с) => ~16.0 км/ч/с
+        return 16.0;
+      } else {
+        // 300 -> 350 км/ч за ~5.90 с (диапазон 5.0–6.8 с) => ~8.47 км/ч/с
+        return 8.47;
+      }
+    }
     let toastTimeout = null;
 
     const speedLines = Array.from({ length: 28 }, () => ({
@@ -1050,10 +1099,14 @@
     let spawnCooldown = 0;
 
     const TRAFFIC_PALETTES = [
-      { top: '#E8EEF2', mid: '#A8B8C4', dark: '#52606D', glass: '#1F2933' },
-      { top: '#4EA8DE', mid: '#1D6FA5', dark: '#0E3B5C', glass: '#102A43' },
-      { top: '#F4A261', mid: '#C86D2D', dark: '#6E3510', glass: '#2B1608' },
-      { top: '#95D5B2', mid: '#40916C', dark: '#1B4332', glass: '#081C15' }
+      { top: '#E8EEF2', mid: '#A8B8C4', dark: '#52606D', glass: '#1F2933', style: 'sedan' },
+      { top: '#4EA8DE', mid: '#1D6FA5', dark: '#0E3B5C', glass: '#102A43', style: 'hatch' },
+      { top: '#F4A261', mid: '#C86D2D', dark: '#6E3510', glass: '#2B1608', style: 'wagon' },
+      { top: '#95D5B2', mid: '#40916C', dark: '#1B4332', glass: '#081C15', style: 'coupe' },
+      { top: '#E07A5F', mid: '#9E3B2B', dark: '#4A1814', glass: '#1E0C0B', style: 'sedan' },
+      { top: '#B8B8D1', mid: '#747496', dark: '#3A3A52', glass: '#161624', style: 'hatch' },
+      { top: '#F2CC8F', mid: '#B88B4A', dark: '#593F1C', glass: '#241809', style: 'wagon' },
+      { top: '#72EFDD', mid: '#2A9D8F', dark: '#134E4A', glass: '#082220', style: 'coupe' }
     ];
 
     function spawnTrafficCar() {
@@ -1068,6 +1121,7 @@
         lane,
         speed,
         palette,
+        bodyStyle: palette.style || 'sedan',
         wheelAngle: 0,
         passed: false
       });
@@ -1322,23 +1376,57 @@
 
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.moveTo(-44, 11);
-      ctx.lineTo(-45, 2);
-      ctx.lineTo(-36, -2);
-      ctx.lineTo(-22, -11);
-      ctx.lineTo(12, -11);
-      ctx.lineTo(26, -2);
-      ctx.lineTo(44, 1);
-      ctx.lineTo(45, 11);
+      if (t.bodyStyle === 'hatch') {
+        ctx.moveTo(-41, 11);
+        ctx.lineTo(-42, 0);
+        ctx.lineTo(-30, -11);
+        ctx.lineTo(10, -11);
+        ctx.lineTo(24, -2);
+        ctx.lineTo(41, 2);
+        ctx.lineTo(42, 11);
+      } else if (t.bodyStyle === 'wagon') {
+        ctx.moveTo(-47, 11);
+        ctx.lineTo(-48, -9);
+        ctx.lineTo(-16, -11);
+        ctx.lineTo(14, -11);
+        ctx.lineTo(27, -2);
+        ctx.lineTo(46, 1);
+        ctx.lineTo(47, 11);
+      } else if (t.bodyStyle === 'coupe') {
+        ctx.moveTo(-45, 11);
+        ctx.lineTo(-46, 3);
+        ctx.lineTo(-34, -2);
+        ctx.lineTo(-16, -10);
+        ctx.lineTo(14, -9);
+        ctx.lineTo(29, -1);
+        ctx.lineTo(45, 2);
+        ctx.lineTo(46, 11);
+      } else {
+        ctx.moveTo(-44, 11);
+        ctx.lineTo(-45, 2);
+        ctx.lineTo(-36, -2);
+        ctx.lineTo(-22, -11);
+        ctx.lineTo(12, -11);
+        ctx.lineTo(26, -2);
+        ctx.lineTo(44, 1);
+        ctx.lineTo(45, 11);
+      }
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = t.palette.glass;
       ctx.beginPath();
-      ctx.moveTo(-29, -2);
-      ctx.lineTo(-20, -9);
-      ctx.lineTo(9, -9);
-      ctx.lineTo(21, -2);
+      if (t.bodyStyle === 'wagon') {
+        ctx.moveTo(-42, -2);
+        ctx.lineTo(-41, -7);
+        ctx.lineTo(11, -9);
+        ctx.lineTo(22, -2);
+      } else {
+        ctx.moveTo(-29, -2);
+        ctx.lineTo(-20, -9);
+        ctx.lineTo(9, -9);
+        ctx.lineTo(21, -2);
+      }
       ctx.closePath();
       ctx.fill();
 
@@ -1346,16 +1434,16 @@
       ctx.fillRect(-5, -9, 2, 7);
 
       ctx.fillStyle = '#FF2A2A';
-      ctx.fillRect(-45, 2, 4, 4);
+      ctx.fillRect(t.bodyStyle === 'wagon' ? -48 : -45, 2, 4, 4);
 
       ctx.fillStyle = '#FFF3B0';
-      ctx.fillRect(41, 2, 4, 3);
+      ctx.fillRect(t.bodyStyle === 'wagon' ? 43 : 41, 2, 4, 3);
 
       ctx.fillStyle = '#12080C';
       drawCircle(-26, 11, 9);
       drawCircle(26, 11, 9);
-      drawWheel(-26, 11, 7, t.wheelAngle);
-      drawWheel(26, 11, 7, t.wheelAngle);
+      drawNpcWheel(-26, 11, 7, t.wheelAngle);
+      drawNpcWheel(26, 11, 7, t.wheelAngle);
 
       ctx.restore();
     }
@@ -1412,18 +1500,20 @@
         }
       }
 
-      const beamGrad = ctx.createLinearGradient(54, 18, 175, 26);
-      beamGrad.addColorStop(0, 'rgba(255, 248, 220, 0.52)');
-      beamGrad.addColorStop(0.5, 'rgba(255, 190, 110, 0.18)');
-      beamGrad.addColorStop(1, 'rgba(255, 190, 110, 0)');
-      ctx.beginPath();
-      ctx.moveTo(54, 15);
-      ctx.lineTo(175, 12);
-      ctx.lineTo(175, 31);
-      ctx.lineTo(54, 23);
-      ctx.closePath();
-      ctx.fillStyle = beamGrad;
-      ctx.fill();
+      if (headlightsEnabled) {
+        const beamGrad = ctx.createLinearGradient(34, 24, 148, 32);
+        beamGrad.addColorStop(0, 'rgba(255, 248, 220, 0.52)');
+        beamGrad.addColorStop(0.5, 'rgba(255, 190, 110, 0.18)');
+        beamGrad.addColorStop(1, 'rgba(255, 190, 110, 0)');
+        ctx.beginPath();
+        ctx.moveTo(34, 21);
+        ctx.lineTo(148, 20);
+        ctx.lineTo(148, 39);
+        ctx.lineTo(34, 29);
+        ctx.closePath();
+        ctx.fillStyle = beamGrad;
+        ctx.fill();
+      }
 
       const isBrakingOrReverse = input.left || car.velocity < -0.1;
       const tailAlpha = isBrakingOrReverse ? 0.72 : 0.32;
@@ -1560,32 +1650,75 @@
       ctx.restore();
     }
 
+    function drawNpcWheel(x, y, r, angle) {
+      const tireR = Math.max(4, r);
+      const capR = Math.max(2, tireR - 1.5);
+      ctx.fillStyle = '#140F14';
+      drawCircle(x, y, tireR);
+      ctx.fillStyle = '#6E7278';
+      drawCircle(x, y, capR);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#4B4E54';
+      const holeOffset = Math.max(1.2, capR * 0.45);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        drawCircle(Math.cos(a) * holeOffset, Math.sin(a) * holeOffset, 1);
+      }
+      ctx.fillStyle = '#383A3F';
+      drawCircle(0, 0, 1.3);
+      ctx.restore();
+    }
+
     function update() {
-      time += 0.016;
+      const nowMs = performance.now();
+      const rawDt = (nowMs - lastFrameTime) / 1000;
+      lastFrameTime = nowMs;
+      const dt = Math.max(0.001, Math.min(0.05, rawDt || 0.016));
+      const frameScale = dt * 60;
+
+      time += dt;
 
       let targetPitch = 0;
       if (input.right) {
-        car.velocity += car.accel;
-        if (car.velocity < car.maxForward - 0.5) targetPitch = -0.014;
+        if (car.kmh < 0) {
+          car.kmh = Math.min(0, car.kmh + 95 * dt);
+        } else {
+          const rate = getAccelRateKmhPerSec(car.kmh);
+          car.kmh = Math.min(car.maxKmh, car.kmh + rate * dt);
+        }
+        if (car.kmh < car.maxKmh - 8) targetPitch = -0.014;
       } else if (input.left) {
-        car.velocity -= car.accel * 1.25;
-        if (car.velocity > 0.5) targetPitch = 0.018;
+        if (car.kmh > 0) {
+          car.kmh = Math.max(0, car.kmh - 145 * dt);
+          if (car.kmh > 8) targetPitch = 0.018;
+        } else {
+          car.kmh = Math.max(car.maxReverseKmh, car.kmh - 45 * dt);
+        }
       } else {
-        car.velocity *= car.friction;
-        if (Math.abs(car.velocity) < 0.03) car.velocity = 0;
+        // Ослабленное торможение двигателем: машина плавно катится по инерции
+        if (car.kmh > 0) {
+          const engineBrakeRate = 1.4 + (car.kmh / car.maxKmh) * 2.2;
+          car.kmh = Math.max(0, car.kmh - engineBrakeRate * dt);
+          if (car.kmh < 0.15) car.kmh = 0;
+        } else if (car.kmh < 0) {
+          car.kmh = Math.min(0, car.kmh + 3.0 * dt);
+          if (Math.abs(car.kmh) < 0.15) car.kmh = 0;
+        }
       }
-      car.pitch += (targetPitch - car.pitch) * 0.12;
 
-      if (car.velocity > car.maxForward) car.velocity = car.maxForward;
-      if (car.velocity < car.maxReverse) car.velocity = car.maxReverse;
+      const signedKmhRatio = car.kmh / car.maxKmh;
+      car.velocity = signedKmhRatio * car.maxForward;
 
-      car.lanePos += (car.targetLane - car.lanePos) * 0.16;
+      car.pitch += (targetPitch - car.pitch) * Math.min(1, 0.12 * frameScale);
+      car.lanePos += (car.targetLane - car.lanePos) * Math.min(1, 0.16 * frameScale);
 
-      worldX += car.velocity;
-      distanceMeters += Math.abs(car.velocity) * 0.25;
-      car.wheelAngle += car.velocity * 0.14;
+      worldX += car.velocity * frameScale;
+      distanceMeters += (Math.abs(car.kmh) / 3.6) * dt;
+      car.wheelAngle += car.velocity * 0.14 * frameScale;
 
-      currentKmh = Math.min(350, Math.round(Math.abs(car.velocity) * 18));
+      currentKmh = Math.min(350, Math.round(Math.abs(car.kmh)));
 
       if (currentKmh >= 300) {
         const boost = 0.04 + ((currentKmh - 300) / 50) * 0.05;
@@ -1598,7 +1731,7 @@
         });
       }
 
-      spawnCooldown -= Math.max(0.4, car.velocity * 0.12);
+      spawnCooldown -= Math.max(0.4, car.velocity * 0.12) * frameScale;
       if (spawnCooldown <= 0) {
         spawnTrafficCar();
         spawnCooldown = 95 + Math.random() * 85;
@@ -1609,11 +1742,13 @@
 
       for (let i = trafficCars.length - 1; i >= 0; i--) {
         const t = trafficCars[i];
-        t.x += (t.speed - car.velocity) * 1.35;
-        t.wheelAngle += t.speed * 0.14;
+        t.x += (t.speed - car.velocity) * 1.35 * frameScale;
+        t.wheelAngle += t.speed * 0.14 * frameScale;
 
         if (t.lane === playerLane && Math.abs(t.x - playerX) < 88) {
-          car.velocity = Math.max(2.0, t.speed * 0.65);
+          const impactVelocity = Math.max(2.0, t.speed * 0.65);
+          car.velocity = impactVelocity;
+          car.kmh = Math.min(car.kmh, (impactVelocity / car.maxForward) * car.maxKmh);
           car.crashFlash = 1.0;
           playCrashSound();
           showToast('СТОЛКНОВЕНИЕ!');
