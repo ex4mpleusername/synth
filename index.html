@@ -854,9 +854,381 @@
         height: 64px;
       }
     }
-  </style>
+  
+    /* =========================================================================
+       ГЛАВНОЕ МЕНЮ (ARCADE RACING / SYNTHWAVE / RETRO-WAVE)
+       ========================================================================= */
+    .main-menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(18px + var(--safe-top)) calc(22px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(22px + var(--safe-left));
+      background:
+        radial-gradient(circle at 72% 38%, rgba(255, 118, 48, 0.24), transparent 46%),
+        radial-gradient(circle at 22% 75%, rgba(176, 66, 255, 0.22), transparent 52%),
+        linear-gradient(180deg, rgba(11, 5, 18, 0.78) 0%, rgba(18, 8, 28, 0.44) 48%, rgba(10, 5, 16, 0.88) 100%);
+      backdrop-filter: blur(2px);
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .main-menu-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .menu-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .menu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(20, 9, 24, 0.76);
+      border: 1px solid var(--panel-border-soft);
+      font-size: 7.5px;
+      color: var(--accent-secondary);
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .menu-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: #FF5A36;
+      box-shadow: 0 0 8px #FF5A36;
+    }
+
+    .menu-quick-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .menu-chip-btn {
+      background: rgba(22, 10, 26, 0.82);
+      border: 1.5px solid var(--panel-border-soft);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 7.5px;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .menu-chip-btn:hover {
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55), 0 0 12px var(--accent-glow);
+    }
+
+    .menu-chip-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .menu-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin: auto 0;
+      padding: 12px 0;
+    }
+
+    .menu-brand-block {
+      max-width: 560px;
+      animation: menuSlideUp 0.35s cubic-bezier(0.2, 0.85, 0.3, 1);
+    }
+
+    @keyframes menuSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .menu-kicker {
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      color: #FF9E5E;
+      text-shadow: 0 0 12px rgba(255, 130, 56, 0.55), 2px 2px 0 rgba(0, 0, 0, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .menu-logo-title {
+      font-size: clamp(26px, 4.6vw, 44px);
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      background: linear-gradient(180deg, #FFF7D6 0%, #FFB347 46%, #FF4655 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(22, 5, 24, 0.95)) drop-shadow(0 0 22px rgba(255, 102, 56, 0.45));
+      margin-bottom: 10px;
+    }
+
+    .menu-logo-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: #FFD8A8;
+      padding: 5px 10px;
+      border-left: 3px solid #FF6A2B;
+      background: linear-gradient(90deg, rgba(255, 106, 43, 0.22), rgba(255, 106, 43, 0));
+      margin-bottom: 14px;
+    }
+
+    .menu-tagline {
+      font-size: 8.5px;
+      line-height: 1.85;
+      color: #EAD8EE;
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+      max-width: 470px;
+    }
+
+    .menu-bottom-dock {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+    }
+
+    .menu-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-play-hero {
+      padding: 17px 32px;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #FF512F 0%, #FF7B29 55%, #FFB347 100%);
+      border: 2px solid #FFF1C2;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow:
+        0 6px 0 #4A0D1C,
+        0 0 24px rgba(255, 112, 48, 0.55);
+      text-shadow: 2px 2px 0 rgba(40, 6, 18, 0.75);
+      transition: transform 0.12s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-play-hero:hover {
+      filter: brightness(1.08);
+      transform: translateY(-3px);
+      box-shadow:
+        0 9px 0 #4A0D1C,
+        0 0 32px rgba(255, 138, 64, 0.75);
+    }
+
+    .btn-play-hero:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 2px 0 #4A0D1C,
+        0 0 14px rgba(255, 112, 48, 0.45);
+    }
+
+    .menu-secondary-btn {
+      padding: 14px 16px;
+      font-size: 8.5px;
+      color: var(--text-main);
+      background: rgba(24, 11, 28, 0.86);
+      border: 2px solid var(--panel-border-soft);
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .menu-secondary-btn:hover {
+      border-color: var(--accent-secondary);
+      color: var(--accent-secondary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.6), 0 0 14px var(--accent-glow);
+    }
+
+    .menu-secondary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .menu-stats-pill {
+      display: flex;
+      gap: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(18, 8, 24, 0.78);
+      border: 1.5px solid var(--panel-border-soft);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .menu-pill-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .menu-pill-lbl {
+      font-size: 6.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .menu-pill-val {
+      font-size: 9.5px;
+      color: var(--accent-secondary);
+    }
+
+    .stats-grid-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .stat-summary-card {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px solid var(--panel-border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-summary-lbl {
+      font-size: 7.5px;
+      color: var(--text-muted);
+    }
+
+    .stat-summary-val {
+      font-size: 11px;
+      color: var(--accent-secondary);
+    }
+
+    @media (max-width: 820px) {
+      .menu-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .menu-showcase-card {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .menu-showcase-preview {
+        width: 120px;
+        height: 64px;
+        margin-bottom: 0;
+        flex-shrink: 0;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .main-menu-overlay {
+        padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      }
+      .btn-play-hero {
+        width: 100%;
+        padding: 15px 20px;
+        font-size: 12px;
+      }
+      .menu-secondary-btn {
+        flex: 1 1 auto;
+        padding: 11px 10px;
+        font-size: 7.5px;
+      }
+      .menu-stats-pill {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .stats-grid-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+</style>
 </head>
 <body data-theme="sunset">
+
+  <div class="main-menu-overlay" id="mainMenuOverlay">
+    <div class="menu-topbar">
+      <div class="menu-badge">
+        <span class="menu-badge-dot"></span>
+        <span id="menuActiveMapBadge">КАРТА: ЛЕТО — ВЕЧЕР</span>
+      </div>
+      <div class="menu-quick-strip">
+        <button type="button" class="menu-chip-btn" id="menuOpenMapBtn">КАРТЫ (9)</button>
+        <button type="button" class="menu-chip-btn" id="menuOpenStatsBtn">СТАТИСТИКА</button>
+        <button type="button" class="menu-chip-btn" id="menuOpenSettingsBtn">НАСТРОЙКИ</button>
+        <button type="button" class="menu-chip-btn" id="menuOpenInfoBtn">ИНФО</button>
+      </div>
+    </div>
+
+    <div class="menu-hero">
+      <div class="menu-brand-block">
+        <div class="menu-kicker">ARCADE SYNTHWAVE HIGHWAY · 350 КМ/Ч</div>
+        <div class="menu-logo-title">SYNTH DRIVE</div>
+        <div class="menu-logo-sub">LEXUS LC 500 · MOUNTAIN OVERHAUL</div>
+        <div class="menu-tagline">
+          Ночной неон, закатные перевалы, зимние серпантины и золотая осень.
+          Обходи поток, чувствуй динамику перестроений и разгоняй купе до предела.
+        </div>
+      </div>
+
+
+    </div>
+
+    <div class="menu-bottom-dock">
+      <div class="menu-actions-row">
+        <button type="button" class="btn-play-hero" id="mainMenuPlayBtn">ИГРАТЬ</button>
+        <button type="button" class="menu-secondary-btn" id="menuSelectMapHeroBtn">ВЫБОР КАРТЫ</button>
+        <button type="button" class="menu-secondary-btn" id="menuControlModeBtn" id="menuControlsHeroBtn">УПРАВЛЕНИЕ</button>
+      </div>
+
+      <div class="menu-stats-pill">
+        <div class="menu-pill-item">
+          <span class="menu-pill-lbl">ПРОБЕГ</span>
+          <span class="menu-pill-val" id="menuPillDist">0.00 км</span>
+        </div>
+        <div class="menu-pill-item">
+          <span class="menu-pill-lbl">ОБГОНЫ</span>
+          <span class="menu-pill-val" id="menuPillOvertakes">0</span>
+        </div>
+        <div class="menu-pill-item">
+          <span class="menu-pill-lbl">МАКС. СКОРОСТЬ</span>
+          <span class="menu-pill-val" id="menuPillTopSpeed">0 км/ч</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="hud-top">
     <div class="hud-panel ui-panel">
@@ -875,6 +1247,11 @@
     </div>
 
     <div class="hud-controls">
+      <button class="btn-icon ui-panel" id="hudMainMenuBtn" title="Главное меню" aria-label="Главное меню">
+        <svg class="icon-svg" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 2L1 8h2v6h4v-4h2v4h4V8h2L8 2z"/>
+        </svg>
+      </button>
       <button class="btn-icon ui-panel" id="mapMenuOpenBtn" title="Выбор карты" aria-label="Выбор карты">
         <svg class="icon-svg" viewBox="0 0 16 16" fill="currentColor">
           <path d="M1 3h4v10H1V3zm5 1h4v10H6V4zm5-1h4v10h-4V3z" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -938,17 +1315,69 @@
           <div class="map-preview-info" id="mapPreviewInfo">Закат · Тёплый свет · Фонари вкл.</div>
         </div>
       </div>
-      <button class="primary-action-btn" id="confirmMapBtn">ПОЕХАТЬ</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="primary-action-btn" style="flex:1 1 220px;" id="confirmMapBtn">ПОЕХАТЬ</button>
+        <button class="menu-secondary-btn" id="cancelMapBtn">НАЗАД</button>
+      </div>
     </div>
   </div>
 
-  <div class="modal-overlay" id="platformModal">
+  <div class="modal-overlay hidden" id="statsModal">
     <div class="modal-card ui-panel">
-      <div class="modal-title">SYNTH DRIVE</div>
-      <div style="font-size: 8px; color: var(--accent-secondary); margin-bottom: 10px;">MOUNTAIN OVERHAUL · SINGLE-FILE EDITION</div>
-      <div class="modal-subtitle">Горные массивы, сезонные перевалы и Outrun-саундтрек до 350 км/ч.</div>
+      <div class="modal-title">СТАТИСТИКА ЗАЕЗДА</div>
+      <div class="modal-subtitle">Показатели текущего заезда и состояние автомобиля</div>
+      <div class="stats-grid-cards">
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">ТЕКУЩАЯ СКОРОСТЬ</span>
+          <span class="stat-summary-val" id="statsCurrentSpeed">0 км/ч</span>
+        </div>
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">МАКС. СКОРОСТЬ</span>
+          <span class="stat-summary-val" id="statsMaxSpeed">0 км/ч</span>
+        </div>
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">ПРОЙДЕНО</span>
+          <span class="stat-summary-val" id="statsDistance">0.00 км</span>
+        </div>
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">ОБГОНОВ</span>
+          <span class="stat-summary-val" id="statsOvertakes">0</span>
+        </div>
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">ПЕРЕДАЧА</span>
+          <span class="stat-summary-val" id="statsGear">1</span>
+        </div>
+        <div class="stat-summary-card">
+          <span class="stat-summary-lbl">СОСТОЯНИЕ КУЗОВА</span>
+          <span class="stat-summary-val" id="statsDirt">ЧИСТО</span>
+        </div>
+      </div>
+      <button class="primary-action-btn" id="statsCloseBtn">ЗАКРЫТЬ</button>
+    </div>
+  </div>
 
-      <div class="section-label">1. Автомобиль</div>
+  <div class="modal-overlay hidden" id="infoModal">
+    <div class="modal-card ui-panel">
+      <div class="modal-title">О ПРОЕКТЕ И УПРАВЛЕНИЕ</div>
+      <div class="modal-subtitle">SYNTH DRIVE — MOUNTAIN OVERHAUL</div>
+      <div class="controls-guide-box">
+        • Газ / Тормоз: <span class="key-badge">D</span> / <span class="key-badge">A</span> (<span class="key-badge">→</span> / <span class="key-badge">←</span>)<br>
+        • Перестроение между полосами: <span class="key-badge">W</span> / <span class="key-badge">S</span> (<span class="key-badge">↑</span> / <span class="key-badge">↓</span>)<br>
+        • Сигнал: <span class="key-badge">H</span> или <span class="key-badge">SPACE</span><br>
+        • Фары: <span class="key-badge">L</span> &nbsp;|&nbsp; Полный экран: <span class="key-badge">F</span><br>
+        • Карты: 3 сезона × 3 времени суток (день, вечер, ночь)<br>
+        • Камера: плавное вертикальное смещение при перестроении с учётом скорости
+      </div>
+      <button class="primary-action-btn" id="infoCloseBtn">ПОНЯТНО</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="platformModal">
+    <div class="modal-card ui-panel">
+      <div class="modal-title">ВЫБОР УПРАВЛЕНИЯ</div>
+      <div class="modal-subtitle">Выберите удобный режим управления для ПК или смартфона</div>
+
+      <div class="section-label">Автомобиль</div>
       <div class="choice-grid" style="grid-template-columns: 1fr; margin-bottom: 16px;">
         <button class="choice-btn selected" id="startCarLexus" data-car="lexuslc500">
           <div>LEXUS LC 500</div>
@@ -956,8 +1385,8 @@
         </button>
       </div>
 
-      <div class="section-label">2. Выберите управление</div>
-      <div class="choice-grid" style="margin-bottom: 4px;">
+      <div class="section-label">Режим управления</div>
+      <div class="choice-grid" style="margin-bottom: 12px;">
         <button class="choice-btn" id="selectPC">
           <div>[ ПК ]</div>
           <div class="platform-desc">W A S D и стрелки</div>
@@ -967,6 +1396,7 @@
           <div class="platform-desc">Экранные кнопки</div>
         </button>
       </div>
+      <button class="menu-secondary-btn" style="width:100%;" id="platformCloseBtn">НАЗАД В МЕНЮ</button>
     </div>
   </div>
 
@@ -1032,7 +1462,10 @@
           • Фары и экран: переключатели выше
         </div>
       </div>
-      <button class="primary-action-btn" id="settingsCloseBtn">ПРОДОЛЖИТЬ</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="primary-action-btn" style="flex:1 1 200px;" id="settingsCloseBtn">ПРОДОЛЖИТЬ</button>
+        <button class="menu-secondary-btn" id="settingsToMenuBtn">В МЕНЮ</button>
+      </div>
     </div>
   </div>
 
@@ -2391,6 +2824,14 @@
       return carSprites[0];
     }
 
+    const laneCamera = {
+      offsetY: 0,
+      targetOffsetY: 0,
+      maxOffsetPx: 7
+    };
+
+    let maxSessionKmh = 0;
+
     const car = {
       velocity: 0,
       kmh: 0,
@@ -2499,6 +2940,9 @@
       car.pitch = 0;
       car.rollTilt = 0;
       car.crashFlash = 0;
+      laneCamera.offsetY = 0;
+      laneCamera.targetOffsetY = 0;
+      maxSessionKmh = 0;
 
       headlightsEnabled = mapCfg.defaultHeadlights !== false;
       syncHeadlightsButton();
@@ -2642,9 +3086,13 @@
 
     if (currentPlatform === 'pc' || currentPlatform === 'mobile') {
       applyPlatform(currentPlatform);
+      platformModal.classList.add('hidden');
     } else {
-      platformModal.classList.remove('hidden');
+      currentPlatform = 'pc';
+      applyPlatform('pc');
+      platformModal.classList.add('hidden');
     }
+    syncMainMenuUI();
 
     document.getElementById('selectPC').addEventListener('click', () => {
       initAudio();
@@ -4753,6 +5201,25 @@
       const laneVel = (car.lanePos - prevLanePos) / Math.max(0.001, dt);
       car.rollTilt += (Math.max(-0.045, Math.min(0.045, laneVel * 0.012)) - car.rollTilt) * Math.min(1, 0.2 * frameScale);
 
+      // Динамическое смещение камеры по вертикали при перестроении между полосами
+      const speedNormCam = Math.min(1, Math.abs(car.kmh) / MAX_KMH);
+      const speedScaleCam = 0.45 + 0.55 * speedNormCam;
+      const laneDeltaCam = car.targetLane - car.lanePos;
+      const isSettledCam = Math.abs(laneDeltaCam) < 0.015 && Math.abs(laneVel) < 0.08;
+      if (isSettledCam) {
+        laneCamera.targetOffsetY = 0;
+      } else {
+        const normVelCam = Math.max(-1, Math.min(1, laneVel * 0.24));
+        const clampedDeltaCam = Math.max(-1, Math.min(1, laneDeltaCam));
+        const rawCamY = (-normVelCam * 0.65 - clampedDeltaCam * 0.35) * laneCamera.maxOffsetPx * speedScaleCam;
+        laneCamera.targetOffsetY = Math.max(-laneCamera.maxOffsetPx, Math.min(laneCamera.maxOffsetPx, rawCamY));
+      }
+      const camLerp = isSettledCam ? Math.min(1, 0.14 * frameScale) : Math.min(1, 0.20 * frameScale);
+      laneCamera.offsetY += (laneCamera.targetOffsetY - laneCamera.offsetY) * camLerp;
+      if (isSettledCam && Math.abs(laneCamera.offsetY) < 0.04) {
+        laneCamera.offsetY = 0;
+      }
+
       car.recoilOffsetX += (0 - car.recoilOffsetX) * Math.min(1, 0.14 * frameScale);
       if (Math.abs(car.recoilOffsetX) < 0.2) car.recoilOffsetX = 0;
 
@@ -4761,6 +5228,7 @@
       car.wheelAngle += car.velocity * 0.14 * frameScale;
 
       currentKmh = Math.min(350, Math.round(Math.abs(car.kmh)));
+      if (currentKmh > maxSessionKmh) maxSessionKmh = currentKmh;
 
       updateSnowDirtState();
 
@@ -4918,7 +5386,20 @@
       ctx.fillStyle = mapCfg.overscanFill || '#140912';
       ctx.fillRect(0, 0, width, height);
 
+      const camOffsetY = Math.round(laneCamera.offsetY);
       const horizonY = Math.floor(height * 0.55);
+
+      ctx.save();
+      ctx.translate(0, camOffsetY);
+
+      if (camOffsetY !== 0) {
+        const pad = Math.abs(camOffsetY) + 6;
+        ctx.fillStyle = mapCfg.overscanFill || '#140912';
+        ctx.fillRect(0, -pad, width, pad);
+        ctx.fillStyle = mapCfg.groundBot;
+        ctx.fillRect(0, height - 4, width, pad + 4);
+      }
+
       const { sunX } = drawSkyAndSun(horizonY, mapCfg);
       drawMountains(horizonY, sunX, mapCfg);
       drawForest(horizonY, mapCfg);
@@ -4964,12 +5445,175 @@
         ctx.restore();
       }
 
+      ctx.restore();
+
       drawHighSpeedEffects();
 
       if (car.crashFlash > 0) {
         ctx.fillStyle = `rgba(255, 70, 50, ${car.crashFlash * 0.35})`;
         ctx.fillRect(0, 0, width, height);
       }
+    }
+
+    
+    const mainMenuOverlay = document.getElementById('mainMenuOverlay');
+    const statsModal = document.getElementById('statsModal');
+    const infoModal = document.getElementById('infoModal');
+    let menuReturnToMapAfterClose = false;
+
+    function syncMainMenuUI() {
+      const cfg = getActiveMap();
+      const badgeEl = document.getElementById('menuActiveMapBadge');
+      if (badgeEl) badgeEl.textContent = `КАРТА: ${cfg.name}`;
+
+      const dirtEl = document.getElementById('menuDirtStatusText');
+      if (dirtEl) {
+        dirtEl.textContent = cfg.snowAccumulation ? `Снег на кузове: ${carDirtState.label}` : 'Кузов: ЧИСТО';
+      }
+
+      const pDist = document.getElementById('menuPillDist');
+      const pOv = document.getElementById('menuPillOvertakes');
+      const pTop = document.getElementById('menuPillTopSpeed');
+      if (pDist) pDist.textContent = `${(distanceMeters / 1000).toFixed(2)} км`;
+      if (pOv) pOv.textContent = String(overtakes);
+      if (pTop) pTop.textContent = `${maxSessionKmh} км/ч`;
+
+    }
+
+    function syncStatsModalUI() {
+      const sSpeed = document.getElementById('statsCurrentSpeed');
+      const sMax = document.getElementById('statsMaxSpeed');
+      const sDist = document.getElementById('statsDistance');
+      const sOv = document.getElementById('statsOvertakes');
+      const sGear = document.getElementById('statsGear');
+      const sDirt = document.getElementById('statsDirt');
+      if (sSpeed) sSpeed.textContent = `${currentKmh} км/ч`;
+      if (sMax) sMax.textContent = `${maxSessionKmh} км/ч`;
+      if (sDist) sDist.textContent = `${(distanceMeters / 1000).toFixed(2)} км`;
+      if (sOv) sOv.textContent = String(overtakes);
+      if (sGear) sGear.textContent = `${car.gear} / 6`;
+      if (sDirt) sDirt.textContent = getActiveMap().snowAccumulation ? carDirtState.label : 'ЧИСТО';
+    }
+
+    function openMainMenu() {
+      initAudio();
+      input.left = false;
+      input.right = false;
+      syncMainMenuUI();
+      if (mainMenuOverlay) mainMenuOverlay.classList.remove('hidden');
+    }
+
+    function closeMainMenuAndPlay() {
+      initAudio();
+      if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
+      mapModal.classList.add('hidden');
+      settingsModal.classList.add('hidden');
+      platformModal.classList.add('hidden');
+      if (statsModal) statsModal.classList.add('hidden');
+      if (infoModal) infoModal.classList.add('hidden');
+      showToast(`SYNTH DRIVE · ${getActiveMap().name}`);
+    }
+
+    const mainMenuPlayBtn = document.getElementById('mainMenuPlayBtn');
+    if (mainMenuPlayBtn) mainMenuPlayBtn.addEventListener('click', closeMainMenuAndPlay);
+
+    const menuSelectMapHeroBtn = document.getElementById('menuSelectMapHeroBtn');
+    if (menuSelectMapHeroBtn) {
+      menuSelectMapHeroBtn.addEventListener('click', () => {
+        menuReturnToMapAfterClose = true;
+        openMapMenu();
+      });
+    }
+
+    const menuOpenMapBtn = document.getElementById('menuOpenMapBtn');
+    if (menuOpenMapBtn) {
+      menuOpenMapBtn.addEventListener('click', () => {
+        menuReturnToMapAfterClose = true;
+        openMapMenu();
+      });
+    }
+
+    const cancelMapBtn = document.getElementById('cancelMapBtn');
+    if (cancelMapBtn) {
+      cancelMapBtn.addEventListener('click', () => {
+        mapModal.classList.add('hidden');
+        syncMainMenuUI();
+      });
+    }
+
+    const origConfirmHandler = confirmMapBtn ? confirmMapBtn.onclick : null;
+    if (confirmMapBtn) {
+      confirmMapBtn.addEventListener('click', () => {
+        syncMainMenuUI();
+        if (menuReturnToMapAfterClose && mainMenuOverlay && !mainMenuOverlay.classList.contains('hidden')) {
+          // Stay ready in main menu or start if started from HUD
+        }
+      });
+    }
+
+    const hudMainMenuBtn = document.getElementById('hudMainMenuBtn');
+    if (hudMainMenuBtn) hudMainMenuBtn.addEventListener('click', openMainMenu);
+
+    const settingsToMenuBtn = document.getElementById('settingsToMenuBtn');
+    if (settingsToMenuBtn) {
+      settingsToMenuBtn.addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        openMainMenu();
+      });
+    }
+
+    const menuOpenSettingsBtn = document.getElementById('menuOpenSettingsBtn');
+    if (menuOpenSettingsBtn) {
+      menuOpenSettingsBtn.addEventListener('click', () => {
+        initAudio();
+        if (settingsMapBtn) settingsMapBtn.textContent = getActiveMap().name;
+        syncFullscreenButton();
+        syncHeadlightsButton();
+        settingsModal.classList.remove('hidden');
+      });
+    }
+
+    const menuControlModeBtn = document.getElementById('menuControlModeBtn');
+    if (menuControlModeBtn) {
+      menuControlModeBtn.addEventListener('click', () => {
+        initAudio();
+        platformModal.classList.remove('hidden');
+      });
+    }
+
+    const platformCloseBtn = document.getElementById('platformCloseBtn');
+    if (platformCloseBtn) {
+      platformCloseBtn.addEventListener('click', () => {
+        platformModal.classList.add('hidden');
+        syncMainMenuUI();
+      });
+    }
+
+    const menuOpenStatsBtn = document.getElementById('menuOpenStatsBtn');
+    if (menuOpenStatsBtn && statsModal) {
+      menuOpenStatsBtn.addEventListener('click', () => {
+        initAudio();
+        syncStatsModalUI();
+        statsModal.classList.remove('hidden');
+      });
+    }
+
+    const statsCloseBtn = document.getElementById('statsCloseBtn');
+    if (statsCloseBtn && statsModal) {
+      statsCloseBtn.addEventListener('click', () => statsModal.classList.add('hidden'));
+    }
+
+    const menuOpenInfoBtn = document.getElementById('menuOpenInfoBtn');
+    if (menuOpenInfoBtn && infoModal) {
+      menuOpenInfoBtn.addEventListener('click', () => {
+        initAudio();
+        infoModal.classList.remove('hidden');
+      });
+    }
+
+    const infoCloseBtn = document.getElementById('infoCloseBtn');
+    if (infoCloseBtn && infoModal) {
+      infoCloseBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
     }
 
     function loop() {
